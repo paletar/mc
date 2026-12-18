@@ -97,8 +97,8 @@ function heart(x, y, full) {
 const keys = {}, hits = {}; let clicked = false;
 // en la tele (navegador Android) el joystick llega como teclas raras: las traducimos
 const TV_KEYS = { 19: 'ArrowUp', 20: 'ArrowDown', 21: 'ArrowLeft', 22: 'ArrowRight', 23: 'Enter', 66: 'Enter',
-  96: 'KeyZ', 99: 'KeyX', 97: 'KeyX', 100: 'KeyC', 108: 'KeyP', 109: 'KeyP', 102: 'KeyX', 103: 'KeyC' };
-const TV_NAMES = { GamepadA: 'KeyZ', GamepadB: 'KeyX', GamepadX: 'KeyX', GamepadY: 'KeyC', GamepadStart: 'KeyP', GamepadSelect: 'KeyP',
+  96: 'KeyZ', 99: 'KeyV', 97: 'KeyX', 100: 'KeyC', 108: 'KeyP', 109: 'KeyP', 102: 'KeyX', 103: 'KeyC' };
+const TV_NAMES = { GamepadA: 'KeyZ', GamepadB: 'KeyX', GamepadX: 'KeyV', GamepadY: 'KeyC', GamepadStart: 'KeyP', GamepadSelect: 'KeyP',
   DPadUp: 'ArrowUp', DPadDown: 'ArrowDown', DPadLeft: 'ArrowLeft', DPadRight: 'ArrowRight' };
 let ultimaTecla = '';
 function codigoDe(e) {
@@ -114,7 +114,8 @@ addEventListener('keyup', e => { keys[codigoDe(e)] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 addEventListener('pointerdown', () => { clicked = true; audioInit(); });
 const KEYMAP = { up: ['ArrowUp','KeyW'], down: ['ArrowDown','KeyS'], left: ['ArrowLeft','KeyA'], right: ['ArrowRight','KeyD'],
-                 a: ['Space','KeyZ','Enter'], b: ['KeyX','Backspace','Escape'], y: ['KeyC','KeyY'], start: ['KeyP'] };
+                 a: ['Space','KeyZ','Enter'], b: ['KeyX','Backspace','Escape','KeyV'], y: ['KeyC','KeyY'], start: ['KeyP'],
+                 x: ['KeyV'], bRojo: ['KeyX','Backspace','Escape'] };   // x y bRojo: para distinguir los 4 botones de colores (el X también vale como B)
 const inp = { p: {} }, prev = {}, padHeld = {};
 let padOn = false;
 function readInput() {
@@ -137,13 +138,15 @@ function readInput() {
     }
     if (bt(0)) pad.a = true;
     if (bt(1) || bt(2)) pad.b = true;
+    if (bt(1)) pad.bRojo = true;
+    if (bt(2)) pad.x = true;
     if (bt(3)) pad.y = true;
     if (bt(9)) pad.start = true;
     for (const x of p.buttons) if (x && x.pressed) pad.any = true;
   }
   for (const n in pad) if (pad[n]) cur[n] = true;
   for (const c in hits) delete hits[c];
-  for (const n of ['up','down','left','right','a','b','y','start','any']) {
+  for (const n of ['up','down','left','right','a','b','y','start','x','bRojo','any']) {
     inp.p[n] = !!cur[n] && !prev[n];
     inp[n] = !!cur[n];
     const held = (n === 'any' ? Object.values(keys).some(v => v) : KEYMAP[n].some(c => keys[c])) || !!pad[n];
@@ -279,6 +282,10 @@ const SONGS = {
     mel: ['C5:1 G5:1 E5:1 G5:1 C6:2 B5:2', 'A5:1 F5:1 C5:1 F5:1 A5:4', 'B4:1 G5:1 D5:1 G5:1 B5:2 A5:2', 'G5:1 E5:1 C5:1 E5:1 G5:4',
           'F5:2 A5:1 C6:1 D6:2 C6:2', 'B5:2 G5:1 E5:1 C6:4', 'A5:1 G5:1 F5:1 E5:1 D5:2 G5:2', 'C6:4 C5:4'],
     ch: [['C3','G3'],['F2','C3'],['G2','D3'],['C3','G3'],['F2','C3'],['E2','B2'],['G2','D3'],['C3','G3']], drums: true },
+  dinos: { e: 0.16, lead: 'square', vol: 0.06,
+    mel: ['D5:1 F5:1 A5:1 F5:1 G5:2 E5:2', 'D5:1 C5:1 A4:1 C5:1 D5:4', 'F5:1 A5:1 C6:1 A5:1 A#5:2 G5:2', 'A5:1 G5:1 F5:1 E5:1 D5:4',
+          'A4:2 D5:1 E5:1 F5:2 E5:2', 'D5:2 C5:1 A4:1 G4:2 A4:2', 'A#4:1 C5:1 D5:1 F5:1 E5:2 C5:2', 'D5:4 D4:4'],
+    ch: [['D3','A3'],['D3','A3'],['F2','C3'],['A2','E3'],['D3','A3'],['C3','G3'],['A#2','F3'],['D3','A3']], drums: true },
   historieta: { e: 0.27, lead: 'triangle', vol: 0.16,
     mel: ['E5:2 G5:2 C5:4', 'D5:2 E5:2 G4:4', 'A4:2 C5:2 E5:2 D5:2', 'C5:8', 'E5:2 D5:2 C5:2 A4:2', 'G4:2 A4:2 C5:4', 'D5:2 E5:2 F5:2 D5:2', 'C5:8'],
     ch: [['C3','G3'],['G2','D3'],['A2','E3'],['C3','G3'],['A2','E3'],['F2','C3'],['G2','D3'],['C3','G3']], drums: false }

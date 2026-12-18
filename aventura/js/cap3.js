@@ -119,6 +119,7 @@ ESC.acubierta = {
     if (!tiene('libreta')) { dar('libreta'); yield PREMIO('libreta'); }
     setF('intro3');
     yield CARTEL('El Estrella del Mar llega a la Isla Arcoíris...', 2.8);
+    yield VIDEO('llegada_arcoiris');
     yield IR('apueblo', 30);
   },
 };
@@ -480,6 +481,7 @@ function* desmezclar(color) {
 }
 function* finalCap3() {
   setF('fin3'); fxLuz();
+  yield VIDEO('final_arcoiris');
   yield ESPERA(1);
   yield D('monocromo', 'contento', '¡Mirá! ¡Estoy limpito! ¡Y el arcoíris tiene todos sus colores!');
   yield D('monocromo', 'contento', 'Ahora entiendo: los colores quedan más lindos uno al lado del otro, como en el arcoíris, que todos mezclados.');

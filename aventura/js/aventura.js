@@ -27,6 +27,11 @@ function nuevoEstado(cap = 1) {
     Object.assign(e, { esc: 'acubierta', x: 60, mel: ['luz', 'derretir', 'viento'], items: ['caracola', 'brujula2', 'libreta'], f: { caracola: true, zarpo: true } });
     if (c2) { e.acc = (c2.acc || []).slice(); e.ropa = ropaNormal(c2.ropa); }
   }
+  if (cap === 4) {   // arranca con lo que trae del capítulo 3 (o del anterior que haya)
+    const c3 = cargarAv(3) || cargarAv(2) || cargarAv(1);
+    Object.assign(e, { esc: 'dcubierta', x: 60, mel: ['luz', 'derretir', 'viento'], items: ['caracola', 'brujula3', 'libreta'], f: { caracola: true, zarpo: true, huesos: [] } });
+    if (c3) { e.acc = (c3.acc || []).slice(); e.ropa = ropaNormal(c3.ropa); }
+  }
   return e;
 }
 function guardarAv() { try { localStorage.setItem(avKey(E.cap || 1), JSON.stringify(E)); } catch (e) {} }
@@ -184,8 +189,8 @@ function ganarAcc(id) {
   if (id === 'mitones') r.mitones = true;
   if (['collar', 'bufanda', 'arcoiris'].includes(id)) r.cuello = id;
   if (['estrellita', 'escarcha', 'pintura'].includes(id)) r.mejilla = id;
-  if (['mono', 'gorrito', 'orejeras', 'pompon', 'boina'].includes(id)) r.cabeza = id;
-  if (['corazones'].includes(id)) r.aros = id;
+  if (['mono', 'gorrito', 'orejeras', 'pompon', 'boina', 'sombrero'].includes(id)) r.cabeza = id;
+  if (['corazones', 'estrellas'].includes(id)) r.aros = id;
   guardarAv();
 }
 
@@ -454,6 +459,7 @@ function usarCon(id) {
   if (id === 'caracola') { abrirCaracola(); return; }
   if (id === 'mapa2') { abrirMapa(); return; }
   if (id === 'libreta') { abrirLibreta(); return; }
+  if (ITEMS[id] && ITEMS[id].ver) { const g = ITEMS[id].ver(); if (g) correr(g); return; }
   if (esTripu && c && c.llamar && c.llamar[id]) { correr(c.llamar[id].call(c)); return; }
   if (!esTripu && c && c.usar && c.usar[id]) { correr(c.usar[id].call(c)); return; }
   if (esTripu && esc.llamar && esc.llamar[id]) { correr(esc.llamar[id]()); return; }
@@ -840,9 +846,9 @@ SCENES.vestidor = {
   filas() {
     const R = [{ k: 'pan', n: 'Pañuelo', ops: PANUELOS.map(p => p[0]) }];
     R.push({ k: 'rem', n: 'Remera', ops: E.acc.includes('remeras') ? REMERAS.map(p => p[0]) : ['Celeste'], nota: E.acc.includes('remeras') ? '' : 'Hay más en el baúl' });
-    const CORTO = { mono: 'Moño', gorrito: 'Gorrito', orejeras: 'Orejeras', pompon: 'Pompón', collar: 'Collar', bufanda: 'Bufanda', estrellita: 'Estrellita', escarcha: 'Escarcha', pintura: 'Pintura', boina: 'Boina', arcoiris: 'Arcoíris', corazones: 'Corazón' };
+    const CORTO = { mono: 'Moño', gorrito: 'Gorrito', orejeras: 'Orejeras', pompon: 'Pompón', collar: 'Collar', bufanda: 'Bufanda', estrellita: 'Estrellita', escarcha: 'Escarcha', pintura: 'Pintura', boina: 'Boina', arcoiris: 'Arcoíris', corazones: 'Corazón', sombrero: 'Sombrero', estrellas: 'Estrellita' };
     if (E.acc.includes('anteojos')) R.push({ k: 'anteojos', n: 'Anteojos', ops: ['No', 'Sí'] });
-    for (const [k, n, lista] of [['mejilla', 'Cachete', ['estrellita', 'escarcha', 'pintura']], ['cabeza', 'Cabeza', ['mono', 'gorrito', 'orejeras', 'pompon', 'boina']], ['cuello', 'Cuello', ['collar', 'bufanda', 'arcoiris']], ['aros', 'Aritos', ['corazones']]]) {
+    for (const [k, n, lista] of [['mejilla', 'Cachete', ['estrellita', 'escarcha', 'pintura']], ['cabeza', 'Cabeza', ['mono', 'gorrito', 'orejeras', 'pompon', 'boina', 'sombrero']], ['cuello', 'Cuello', ['collar', 'bufanda', 'arcoiris']], ['aros', 'Aritos', ['corazones', 'estrellas']]]) {
       const tiene = lista.filter(a => E.acc.includes(a));
       if (tiene.length) R.push({ k, n, ops: ['Nada'].concat(tiene.map(a => CORTO[a])), vals: [''].concat(tiene) });
     }
@@ -904,25 +910,31 @@ SCENES.vestidor = {
 };
 
 // ---------- Título: elegir capítulo ----------
-const CAPITULOS = [{ n: 1, t: 'La Isla de Chocolate' }, { n: 2, t: 'La Isla de Helado' }, { n: 3, t: 'La Isla Arcoíris' }];
-const VERSION = 'v1.8';
+const CAPITULOS = [{ n: 1, t: 'La Isla de Chocolate' }, { n: 2, t: 'La Isla de Helado' }, { n: 3, t: 'La Isla Arcoíris' }, { n: 4, t: 'La Isla de los Dinosaurios' }];
+const VERSION = 'v2.0';
 SCENES.avTitulo = {
-  enter() { this.t = 0; playSong('titulo'); },
+  enter() { this.t = 0; this.op = this.op || 0; playSong('titulo'); },
   update(dt) {
     this.t += dt;
-    if ((inp.p.a || inp.p.start) && this.t > 0.3) { audioInit(); SFX.ok(); go('avMapa'); }
+    if (inp.p.up || inp.p.down) { this.op = 1 - this.op; SFX.move(); }
+    if ((inp.p.a || inp.p.start) && this.t > 0.3) {
+      audioInit(); SFX.ok();
+      if (this.op === 1) { location.href = 'carrera.html'; return; }   // la prueba de carreras (Dustline)
+      go('avMapa');
+    }
   },
   draw() {
     if (IMG.fondo_titulo) ctx.drawImage(IMG.fondo_titulo, 0, 0, W, H);
     drawTextCenter('La Marinera Cata 2', 160, 8, '#ffd23f', 2, '#28180f');
     drawText(VERSION, W - 36, H - 10, '#ffffff', 1, '#28180f');
-    if (Math.floor(this.t * 2) % 2 === 0) { panel(90, 140, 140, 18, 'rgba(40,20,10,0.88)', '#ffd23f'); drawTextCenter('Apretá A para jugar', 160, 145, '#ffd23f'); }
+    panel(96, 134, 128, 32, 'rgba(40,20,10,0.88)', '#ffd23f');
+    ['Aventura', 'Carreras (prueba)'].forEach((o, i) => { const sel = i === this.op, on = !sel || Math.floor(this.t * 3) % 3; drawTextCenter((sel ? '> ' : '  ') + o + (sel ? ' <' : '  '), 160, 138 + i * 13, sel ? (on ? '#ffd23f' : '#fff3c0') : '#c8a070'); });
   }
 };
 // ---------- Elegir capítulo en el mapa del océano (el del primer juego) ----------
 const ISLAS_MAPA = [
   { n: 'Isla de Chocolate', x: 62, y: 52, cap: 1 }, { n: 'Isla de Helado', x: 143, y: 55, cap: 2 }, { n: 'Isla Arcoíris', x: 213, y: 55, cap: 3 },
-  { n: 'Isla de los Dinosaurios', x: 50, y: 97 }, { n: 'Isla de los Globos', x: 193, y: 97 }, { n: 'Isla de las Estrellas', x: 128, y: 103 },
+  { n: 'Isla de los Dinosaurios', x: 50, y: 97, cap: 4 }, { n: 'Isla de los Globos', x: 193, y: 97 }, { n: 'Isla de las Estrellas', x: 128, y: 103 },
   { n: 'Isla Musical', x: 70, y: 147 }, { n: 'Isla Tortuga', x: 140, y: 150 }, { n: 'Isla de Cristal', x: 273, y: 100 },
   { n: 'Isla de las Nubes', x: 222, y: 150 }];
 const capListo = is => !!is.cap && !!CAPS[is.cap];

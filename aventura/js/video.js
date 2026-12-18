@@ -5,7 +5,10 @@ let videoOn = null;
 function empezarVideo(nombre) {
   videoOn = { t: 0, listo: false, nombre };
   VID.muted = false; VID.src = 'assets/video/' + nombre + '.mp4' + (IMG_VER ? '?v=' + IMG_VER : '');
-  VID.style.display = 'block'; VID_AYUDA.style.display = 'block';
+  // el video queda invisible hasta que arranca de verdad: así no se ve la pantalla de "cine" mientras carga
+  VID.style.opacity = '0'; VID.style.display = 'block'; VID_AYUDA.style.display = 'none';
+  VID_AYUDA.style.opacity = '1';
+  VID.onplaying = () => { VID.style.opacity = '1'; VID_AYUDA.style.display = 'block'; };
   if (musicGain) musicGain.gain.value = 0;
   VID.onended = () => { if (videoOn) videoOn.listo = true; };
   VID.onerror = () => { if (videoOn) videoOn.listo = true; };
@@ -16,7 +19,7 @@ function empezarVideo(nombre) {
 function terminarVideo() {
   try { VID.pause(); } catch (e) {}
   VID.removeAttribute('src'); try { VID.load(); } catch (e) {}
-  VID.style.display = 'none'; VID_AYUDA.style.display = 'none';
+  VID.style.display = 'none'; VID.style.opacity = '0'; VID_AYUDA.style.display = 'none'; VID.onplaying = null;
   videoOn = null; if (musicGain) musicGain.gain.value = 0.5;
 }
 function updateVideo(dt) {
