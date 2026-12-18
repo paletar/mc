@@ -3884,24 +3884,26 @@ if (location.hash.startsWith('#gallery')) runGallery();
 
 
 // ===== Prueba para la tele (La Marinera Cata) =====
-// Arranca directo en una etapa, acelera solo, y mide los cuadros por segundo.
-// Joystick (llega como teclas desde la app): palanca = doblar, abajo = frenar, A = derrapar, START = pausa, B = volver al juego.
+// Arranca directo en una etapa, acelera solo, ayuda mucho a manejar y mide los cuadros por segundo.
+// Caro maneja el volante (piloto automático) y Cata los pedales: gatillo derecho o A = acelerar, gatillo izquierdo o B = frenar.
+// Línea en el piso: verde acelerá, amarilla soltá, roja frená. Y = volver al camino, START = menú.
 (function () {
-  const PRUEBA = { fps: 0, min: 99, frames: 0, t0: 0, lento: 0 };
+  const PRUEBA = { fps: 0, min: 99, frames: 0, t0: 0, quieto: 0 };
   window.__prueba = PRUEBA;
   const css = document.createElement('style');
   css.textContent = '#cataFps{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:99;background:rgba(0,0,0,.75);color:#ffd23f;font:700 18px monospace;padding:6px 14px;border-radius:6px;pointer-events:none}' +
-    '#cataAyuda{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:99;background:rgba(40,20,10,.92);border:3px solid #ffd23f;color:#fff;font:600 22px sans-serif;padding:18px 26px;border-radius:8px;text-align:center;line-height:1.5;pointer-events:none}' +
-    '#cataAyuda b{color:#ffd23f}';
+    '#cataAyuda,#cataMenu{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:99;background:rgba(40,20,10,.94);border:3px solid #ffd23f;color:#fff;font:600 22px sans-serif;padding:18px 28px;border-radius:8px;text-align:center;line-height:1.55}' +
+    '#cataAyuda{pointer-events:none} #cataAyuda b,#cataMenu b{color:#ffd23f} #cataMenu div{padding:4px 10px;color:#c8a070} #cataMenu div.on{color:#ffd23f;background:rgba(255,210,63,.15)}' +
+    'body.cataMenu #ui{visibility:hidden}';
   document.head.appendChild(css);
   const fps = document.createElement('div'); fps.id = 'cataFps'; fps.textContent = 'midiendo...'; document.body.appendChild(fps);
   const ay = document.createElement('div'); ay.id = 'cataAyuda';
-  ay.innerHTML = '<b>Prueba de carreras</b><br>Palanca: doblar · Abajo: frenar<br>A: derrapar · B: volver al juego<br><small>Abajo se ven los cuadros por segundo</small>';
-  document.body.appendChild(ay); setTimeout(() => ay.remove(), 6000);
+  ay.innerHTML = '<b>Prueba de carreras</b><br>Caro maneja el volante (¡es petisita y no llega a los pedales!).<br>Cata maneja los pedales:<br><b>Gatillo derecho o A</b>: acelerar · <b>Gatillo izquierdo o B</b>: frenar<br>Línea verde: acelerá · amarilla: soltá · roja: ¡frená!<br>Y: volver al camino · START: menú';
+  document.body.appendChild(ay); setTimeout(() => ay.remove(), 9000);
   // cuadros por segundo
   let ult = 0;
   function medir(t) {
-    if (ult) { const dt = t - ult; PRUEBA.frames++; if (!PRUEBA.t0) PRUEBA.t0 = t; if (dt > 50) PRUEBA.lento++; }
+    if (ult) { PRUEBA.frames++; if (!PRUEBA.t0) PRUEBA.t0 = t; }
     ult = t;
     if (PRUEBA.t0 && t - PRUEBA.t0 >= 1000) {
       PRUEBA.fps = Math.round(PRUEBA.frames * 1000 / (t - PRUEBA.t0)); PRUEBA.frames = 0; PRUEBA.t0 = t;
@@ -3913,20 +3915,114 @@ if (location.hash.startsWith('#gallery')) runGallery();
     requestAnimationFrame(medir);
   }
   requestAnimationFrame(medir);
-  // botones del joystick
+
+  // ---- más liviano: cámara más cerca (menos puntos para dibujar) y sin sombras ----
+  function alivianar() {
+    try { V.zoomH = 280; Save.d.set.gfx = 0; V.quality = 0; window.dispatchEvent(new Event('resize')); } catch (e) {}
+  }
+
+  // ---- Caro maneja el volante (piloto automático), Cata los pedales ----
+  const bot = { steer: 0, thr: 0, brk: 0, hb: false };
+  const leer = UI.readInput;
+  UI.readInput = function (inp) {
+    leer(inp);   // acelerar (gatillo derecho / A) y frenar (gatillo izquierdo / B) vienen de Cata
+    if (typeof G === 'undefined' || G.state !== 'race' || !G.run || G.run.state !== 'run') return;
+    const car = G.run.car;
+    try { botDrive(G.run, 0.85, bot); } catch (e) { return; }
+    inp.steer = bot.steer; inp.hb = false;
+    if (inp.brk) inp.thr = 0;
+    // si quedó trabada (chocó o se salió), vuelve sola al camino
+    PRUEBA.quieto = car.speed < 8 && inp.thr > 0 ? PRUEBA.quieto + 1 / 60 : 0;
+    if (PRUEBA.quieto > 2.5) { PRUEBA.quieto = 0; volverAlCamino(); }
+  };
+  // ---- la línea de colores en el piso: verde acelerá, amarilla soltá, roja frená ----
+  let tablaDe = null, tabla = null;
+  function velocidades(run) {   // hasta qué velocidad se puede ir en cada punto (y frenar a tiempo para lo que viene)
+    const tr = run.W.track, sp = run.car.spec, n = tr.n, vc = new Float32Array(n), req = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      let k = 0; for (let m = -2; m <= 2; m++) k += Math.abs(tr.k[Math.max(0, Math.min(n - 1, i + m))]); k /= 5;
+      const su = SURFS[tr.surf[i]] || SURFS[0], lat = su.lat * (su.dust ? sp.loose : 1);
+      let v = k > 0.0006 ? Math.sqrt(640 * lat * sp.grip * 0.8 / k) : 400;
+      if (k > 0.0006) { const yq = 3.35 * sp.steer * 0.8 / k; v = Math.min(v, 215 * (Math.sqrt(1 + 4 * yq / 430) - 1)); }
+      vc[i] = Math.min(v, 400);
+    }
+    req[n - 1] = vc[n - 1];
+    for (let i = n - 2; i >= 0; i--) req[i] = Math.min(vc[i], Math.sqrt(req[i + 1] * req[i + 1] + 2 * 95 * STEP));
+    return req;
+  }
+  const _p = { x: 0, y: 0, a: 0 };
+  function dibujarLinea() {
+    if (typeof G === 'undefined' || G.state !== 'race' || !G.run || !V.ctx) return;
+    const run = G.run, car = run.car, tr = run.W.track;
+    if (tablaDe !== tr) { tablaDe = tr; tabla = velocidades(run); }
+    const c = V.ctx, v = car.speed, i0 = Math.floor(car.fi) + 3;
+    c.save(); c.globalAlpha = 0.75; c.lineWidth = 3; c.lineCap = 'round';
+    let px = null, py = null;
+    for (let i = i0; i < Math.min(tr.n - 1, i0 + 75); i++) {
+      trackPoint(tr, i, 0, _p);
+      const x = scrX(_p.x, _p.y), y = scrY(_p.x, _p.y), r = tabla[i];
+      const col = v > r + 4 ? '#ff3b30' : v > r * 0.86 ? '#ffd23f' : '#3cdc5a';
+      if (px !== null) { c.strokeStyle = col; c.beginPath(); c.moveTo(px, py); c.lineTo(x, y); c.stroke(); }
+      px = x; py = y;
+    }
+    c.restore();
+  }
+  const pintar = renderFrame;
+  renderFrame = function (g, dt) { pintar(g, dt); try { dibujarLinea(); } catch (e) {} };
+  function volverAlCamino() {
+    try { if (G.state === 'race' && G.run) { resetCar(G.run, 0); UI.toast('¡De vuelta al camino!'); } } catch (e) {}
+  }
+
+  // ---- menú con START ----
+  let menu = null;
+  const OPS = [['Seguir', 'seguir'], ['Empezar de nuevo', 'otra'], ['Volver a La Marinera Cata', 'salir']];
+  function abrirMenu() {
+    if (menu) return;
+    if (G.state === 'race') enviar('keydown', 'Escape');   // pausa del juego
+    menu = { i: 0, el: document.createElement('div') }; menu.el.id = 'cataMenu'; document.body.appendChild(menu.el); document.body.classList.add('cataMenu');
+    pintarMenu();
+  }
+  function pintarMenu() { menu.el.innerHTML = '<b>Pausa</b>' + OPS.map((o, i) => '<div class="' + (i === menu.i ? 'on' : '') + '">' + (i === menu.i ? '> ' : '') + o[0] + '</div>').join(''); }
+  function cerrarMenu() { if (!menu) return; menu.el.remove(); menu = null; document.body.classList.remove('cataMenu'); }
+  function elegir() {
+    const a = OPS[menu.i][1]; cerrarMenu();
+    if (a === 'seguir') { if (G.state === 'paused') enviar('keydown', 'Escape'); }
+    if (a === 'otra') arrancar();
+    if (a === 'salir') location.href = 'index.html#titulo';
+  }
   const enviar = (tipo, code) => { const e = new KeyboardEvent(tipo, { code, key: code, bubbles: true }); e.__cata = true; window.dispatchEvent(e); };
   window.addEventListener('keydown', (e) => {
     if (e.__cata) return;
-    if (e.code === 'KeyZ' || e.code === 'Enter') {
-      if (typeof G !== 'undefined' && G.state === 'race') { if (!e.repeat) enviar('keydown', 'Space'); }
-      else { const b = (document.activeElement && document.activeElement.tagName === 'BUTTON') ? document.activeElement : document.querySelector('#ui .btn.go'); if (b && !e.repeat) b.click(); }
+    const c = e.code;
+    if (menu) {   // el menú se maneja con la palanca y A
+      e.stopImmediatePropagation(); e.preventDefault();
+      if (e.repeat) return;
+      if (c === 'ArrowUp') { menu.i = (menu.i + OPS.length - 1) % OPS.length; pintarMenu(); }
+      if (c === 'ArrowDown') { menu.i = (menu.i + 1) % OPS.length; pintarMenu(); }
+      if (c === 'KeyZ' || c === 'Enter') elegir();
+      if (c === 'KeyP' || c === 'Escape') { menu.i = 0; elegir(); }
+      return;
     }
-    if (e.code === 'KeyX' || e.code === 'Backspace') location.href = 'index.html#titulo';
+    if (c === 'KeyP' || c === 'Escape') { e.stopImmediatePropagation(); if (!e.repeat) abrirMenu(); return; }
+    if (c === 'KeyC') { e.stopImmediatePropagation(); if (!e.repeat) volverAlCamino(); return; }   // Y: volver al camino
+    if (c === 'KeyV' || c === 'Backspace') { e.stopImmediatePropagation(); return; }   // X: nada
+    if (G.state === 'race') {
+      if (c === 'KeyZ' || c === 'Enter') { e.stopImmediatePropagation(); if (!e.repeat) enviar('keydown', 'KeyW'); return; }   // A: acelerar
+      if (c === 'KeyX') { e.stopImmediatePropagation(); if (!e.repeat) enviar('keydown', 'KeyS'); return; }                    // B: frenar
+    } else if (c === 'KeyZ' || c === 'Enter') {
+      const b = (document.activeElement && document.activeElement.tagName === 'BUTTON') ? document.activeElement : document.querySelector('#ui .btn.go'); if (b && !e.repeat) b.click();
+    }
   }, true);
-  window.addEventListener('keyup', (e) => { if (!e.__cata && (e.code === 'KeyZ' || e.code === 'Enter')) enviar('keyup', 'Space'); }, true);
+  window.addEventListener('keyup', (e) => {
+    if (e.__cata) return;
+    if (e.code === 'KeyZ' || e.code === 'Enter') enviar('keyup', 'KeyW');
+    if (e.code === 'KeyX') enviar('keyup', 'KeyS');
+  }, true);
+
   // acelera solo y arranca directo en la primera etapa
   function arrancar() {
-    try { Save.d.set.auto = 1; UI.setTouch(false); } catch (e) {}
+    try { Save.d.set.auto = 0; UI.setTouch(false); } catch (e) {}
+    alivianar();
     try { UI.startStage(STAGES[0].id); } catch (e) { fps.textContent = 'Error: ' + e.message; }
   }
   if (document.readyState === 'complete') setTimeout(arrancar, 600); else window.addEventListener('load', () => setTimeout(arrancar, 600));
