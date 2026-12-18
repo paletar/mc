@@ -911,15 +911,16 @@ SCENES.vestidor = {
 
 // ---------- Título: elegir capítulo ----------
 const CAPITULOS = [{ n: 1, t: 'La Isla de Chocolate' }, { n: 2, t: 'La Isla de Helado' }, { n: 3, t: 'La Isla Arcoíris' }, { n: 4, t: 'La Isla de los Dinosaurios' }];
-const VERSION = 'v2.0.1';
+const VERSION = 'v2.0.2';
+const CARRERAS_PRUEBA = false;   // la prueba de carreras (Dustline): oculta, es una sorpresa para Cata
 SCENES.avTitulo = {
   enter() { this.t = 0; this.op = this.op || 0; playSong('titulo'); },
   update(dt) {
     this.t += dt;
-    if (inp.p.up || inp.p.down) { this.op = 1 - this.op; SFX.move(); }
+    if (CARRERAS_PRUEBA && (inp.p.up || inp.p.down)) { this.op = 1 - this.op; SFX.move(); }
     if ((inp.p.a || inp.p.start) && this.t > 0.3) {
       audioInit(); SFX.ok();
-      if (this.op === 1) { location.href = 'carrera.html'; return; }   // la prueba de carreras (Dustline)
+      if (CARRERAS_PRUEBA && this.op === 1) { location.href = 'carrera.html'; return; }   // la prueba de carreras (Dustline)
       go('avMapa');
     }
   },
@@ -927,8 +928,9 @@ SCENES.avTitulo = {
     if (IMG.fondo_titulo) ctx.drawImage(IMG.fondo_titulo, 0, 0, W, H);
     drawTextCenter('La Marinera Cata 2', 160, 8, '#ffd23f', 2, '#28180f');
     drawText(VERSION, W - 36, H - 10, '#ffffff', 1, '#28180f');
-    panel(96, 134, 128, 32, 'rgba(40,20,10,0.88)', '#ffd23f');
-    ['Aventura', 'Carreras (prueba)'].forEach((o, i) => { const sel = i === this.op, on = !sel || Math.floor(this.t * 3) % 3; drawTextCenter((sel ? '> ' : '  ') + o + (sel ? ' <' : '  '), 160, 138 + i * 13, sel ? (on ? '#ffd23f' : '#fff3c0') : '#c8a070'); });
+    if (!CARRERAS_PRUEBA) { if (Math.floor(this.t * 2) % 2 === 0) { panel(90, 140, 140, 18, 'rgba(40,20,10,0.88)', '#ffd23f'); drawTextCenter('Apretá A para jugar', 160, 145, '#ffd23f'); } }
+    else { panel(96, 134, 128, 32, 'rgba(40,20,10,0.88)', '#ffd23f');
+    ['Aventura', 'Carreras (prueba)'].forEach((o, i) => { const sel = i === this.op, on = !sel || Math.floor(this.t * 3) % 3; drawTextCenter((sel ? '> ' : '  ') + o + (sel ? ' <' : '  '), 160, 138 + i * 13, sel ? (on ? '#ffd23f' : '#fff3c0') : '#c8a070'); }); }
   }
 };
 // ---------- Elegir capítulo en el mapa del océano (el del primer juego) ----------
