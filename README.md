@@ -1,0 +1,1 @@
+estos juegos los hago para mi hija, para que aprenda a jugar con los mandos y a entender la logica de los juegos que jugamos los que fuimos niños en los 80 y adolescentes en los 90s. es un tributo a juegos que nos formaron
