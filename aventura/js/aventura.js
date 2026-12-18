@@ -14,6 +14,14 @@ function ropaNormal(r) {   // pasa la ropa de partidas viejas al formato nuevo
   delete r.collar; delete r.estrellita;
   return r;
 }
+// Ropa y accesorios que se ganan en cada capítulo. Al entrar a un capítulo, Cata recibe todo lo de los
+// anteriores aunque la partida guardada se haya perdido (por ejemplo, si se desinstaló la app).
+const ACC_CAP = { 1: ['anteojos', 'collar', 'remeras', 'estrellita', 'mono', 'gorrito'], 2: ['bufanda', 'mitones', 'escarcha', 'remeras', 'pompon', 'orejeras'],
+                  3: ['corazones', 'pintura', 'boina'], 4: ['sombrero', 'estrellas'] };
+function sumarAnteriores(e) {
+  for (let c = 1; c < (e.cap || 1); c++) for (const a of ACC_CAP[c] || []) if (!e.acc.includes(a)) e.acc.push(a);
+  return e;
+}
 function nuevoEstado(cap = 1) {
   const e = { cap, esc: 'cubierta', x: 60, dir: 1, items: [], f: {}, mel: [], acc: [], pistas: {}, tAv: 0, visit: {},
               rimas: [], fila: [], pingus: [], ropa: ropaNormal() };
@@ -32,7 +40,7 @@ function nuevoEstado(cap = 1) {
     Object.assign(e, { esc: 'dcubierta', x: 60, mel: ['luz', 'derretir', 'viento'], items: ['caracola', 'brujula3', 'libreta'], f: { caracola: true, zarpo: true, huesos: [] } });
     if (c3) { e.acc = (c3.acc || []).slice(); e.ropa = ropaNormal(c3.ropa); }
   }
-  return e;
+  return sumarAnteriores(e);
 }
 function guardarAv() { try { localStorage.setItem(avKey(E.cap || 1), JSON.stringify(E)); } catch (e) {} }
 function cargarAv(cap = 1) {
@@ -911,7 +919,7 @@ SCENES.vestidor = {
 
 // ---------- Título: elegir capítulo ----------
 const CAPITULOS = [{ n: 1, t: 'La Isla de Chocolate' }, { n: 2, t: 'La Isla de Helado' }, { n: 3, t: 'La Isla Arcoíris' }, { n: 4, t: 'La Isla de los Dinosaurios' }];
-const VERSION = 'v2.0.2';
+const VERSION = 'v2.0.3';
 const CARRERAS_PRUEBA = false;   // la prueba de carreras (Dustline): oculta, es una sorpresa para Cata
 SCENES.avTitulo = {
   enter() { this.t = 0; this.op = this.op || 0; playSong('titulo'); },
@@ -969,7 +977,7 @@ SCENES.avMapa = {
   },
   empezar(n, seguir) {
     E = seguir ? Object.assign(nuevoEstado(n), cargarAv(n)) : nuevoEstado(n);
-    E.cap = n; usarCap(n); guardarAv(); go('aventura');
+    E.cap = n; sumarAnteriores(E); usarCap(n); guardarAv(); go('aventura');
   },
   draw() {
     ctx.drawImage(IMG.mapa_oceano, 0, 0);
