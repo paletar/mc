@@ -7,7 +7,9 @@
    R1 tira corazones y L1 tira burbujas (no hacen nada, son para jugar y probar los botones).
    ===================================================================== */
 const GLOBO_HW = 34;
-const GLOBO_SOLTAR = 55;          // cuánto frena Bombo solo con soltar el fuego (px/s²)              // medio ancho de la pista
+const GLOBO_SOLTAR = 75;
+const GLOBO_ZOOM = 0.72;          // se ve el mundo más chico: más pista por delante
+const GVW = Math.round(W / GLOBO_ZOOM), GVH = Math.round(H / GLOBO_ZOOM);          // cuánto frena Bombo solo con soltar el fuego (px/s²)              // medio ancho de la pista
 const PROBADOR = true;            // muestra abajo qué botones se están apretando (para probar el joystick)
 
 // Las pistas: puntos por donde pasa la curva (se cierra sola) y qué cosas asoman por los bordes
@@ -180,7 +182,7 @@ SCENES.globos = {
       bg.fillStyle = '#281e3c'; bg.beginPath(); bg.arc(4, 4, 3.6, 0, 7); bg.fill(); bg.fillStyle = col; bg.beginPath(); bg.arc(4, 4, 2.6, 0, 7); bg.fill(); bg.fillStyle = '#fff'; bg.fillRect(3, 2, 1, 1); return b; });
   },
   copiarCapa(cx, cy) {   // copia el pedazo visible de la pista, sin salirse de la imagen grande
-    const c = this.capa; let sx = Math.round(cx - this.capaO[0]), sy = Math.round(cy - this.capaO[1]), dx = 0, dy = 0, w = W, h = H;
+    const c = this.capa; let sx = Math.round(cx - this.capaO[0]), sy = Math.round(cy - this.capaO[1]), dx = 0, dy = 0, w = GVW, h = GVH;
     if (sx < 0) { dx = -sx; w += sx; sx = 0; } if (sy < 0) { dy = -sy; h += sy; sy = 0; }
     w = Math.min(w, c.width - sx); h = Math.min(h, c.height - sy);
     if (w > 0 && h > 0) ctx.drawImage(c, sx, sy, w, h, dx, dy, w, h);
@@ -326,11 +328,12 @@ SCENES.globos = {
     const yo = this.yo, p = this.pista, i = this.idx(yo.s), [bx, by] = this.pos(yo.s, yo.d);
     if (this.sacudir > 0) this.sacudir -= 1 / 60;
     const sh = this.sacudir > 0 ? (Math.random() - 0.5) * 4 : 0;
-    const cx = bx + p.tan[i][0] * 105 - W / 2 + sh, cy = by + p.tan[i][1] * 38 - H / 2 + 8 + sh;
+    const cx = bx + p.tan[i][0] * 130 - GVW / 2 + sh, cy = by + p.tan[i][1] * 30 - GVH / 2 + 18 + sh;
     this.cam = [cx, cy];
     ctx.drawImage(globoCielo(), 0, 0);
     // nubes de abajo (lejanas, se mueven más lento)
     for (const n of this.nubesBajas) { const img = globoNube(n.sem, Math.round(n.s), 0.75); const x = ((n.x - cx * 0.55) % 1700 + 1700) % 1700 - 300, y = ((n.y - cy * 0.55) % 1100 + 1100) % 1100 - 200; if (x > -img.width && x < W && y > -img.height && y < H) ctx.drawImage(img, x | 0, y | 0); }
+    ctx.save(); ctx.scale(GLOBO_ZOOM, GLOBO_ZOOM); ctx.imageSmoothingEnabled = true;
     this.copiarCapa(cx, cy);
     this.dibujarLinea(cx, cy);
     this.dibujarVientos(cx, cy);
@@ -352,6 +355,7 @@ SCENES.globos = {
     }
     this.dibujarAros(cx, cy, true);
     this.dibujarParts(cx, cy);
+    ctx.restore(); ctx.imageSmoothingEnabled = false;
     // nubes altas: pasan por arriba de todo, más rápido
     for (const n of this.nubesAltas) { const img = globoNube(n.sem, Math.round(n.s), 0.8); const x = ((n.x - cx * 1.3) % 2100 + 2100) % 2100 - 400, y = ((n.y - cy * 1.3) % 1400 + 1400) % 1400 - 300; if (x > -img.width && x < W && y > -img.height && y < H) ctx.drawImage(img, x | 0, y | 0); }
     this.dibujarVelocidad();
@@ -363,14 +367,14 @@ SCENES.globos = {
       const s0 = a * p.L;
       for (let ds = 0; ds < 90; ds += 15) for (const off of [-14, 0, 14]) {
         const s = s0 + ds + (T * 120) % 15, i = this.idx(s), q = p.S[i], t = p.tan[i], n = p.nor[i];
-        const x = q[0] + n[0] * off - cx, y = q[1] + n[1] * off - cy; if (x < -10 || x > W + 10 || y < -10 || y > H + 10) continue;
+        const x = q[0] + n[0] * off - cx, y = q[1] + n[1] * off - cy; if (x < -10 || x > GVW + 10 || y < -10 || y > GVH + 10) continue;
         ctx.moveTo(x - t[0] * 5 + n[0] * 4, y - t[1] * 5 + n[1] * 4); ctx.lineTo(x, y); ctx.lineTo(x - t[0] * 5 - n[0] * 4, y - t[1] * 5 - n[1] * 4);
       }
     }
     ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2; ctx.stroke();
   },
   dibujarBrillos(cx, cy) {
-    for (const b of this.brillos) { if (b.tomado) continue; const [x0, y0] = this.pos(b.s, b.d); const x = x0 - cx, y = y0 - cy - 6 + Math.sin(T * 4 + b.s) * 2; if (x < -6 || x > W + 6 || y < -6 || y > H + 6) continue;
+    for (const b of this.brillos) { if (b.tomado) continue; const [x0, y0] = this.pos(b.s, b.d); const x = x0 - cx, y = y0 - cy - 6 + Math.sin(T * 4 + b.s) * 2; if (x < -6 || x > GVW + 6 || y < -6 || y > GVH + 6) continue;
       const g = Math.floor(T * 8 + b.s) % 2; ctx.fillStyle = '#281e3c'; ctx.fillRect((x - 2) | 0, (y - 4) | 0, 5, 9); ctx.fillRect((x - 4) | 0, (y - 2) | 0, 9, 5);
       ctx.fillStyle = g ? '#fff6b0' : '#ffd23f'; ctx.fillRect((x - 1) | 0, (y - 3) | 0, 3, 7); ctx.fillRect((x - 3) | 0, (y - 1) | 0, 7, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(x | 0, y | 0, 1, 1); }
   },
@@ -397,7 +401,7 @@ SCENES.globos = {
   dibujarAros(cx, cy, delante) {   // aro de globitos cruzando la pista; mitad de atrás y mitad de adelante
     const p = this.pista;
     this.def.aros.forEach((a, n) => {
-      const i = this.idx(a * p.L), q = p.S[i], nr = p.nor[i]; const x = q[0] - cx, y = q[1] - cy; if (x < -30 || x > W + 30 || y < -30 || y > H + 30) return;
+      const i = this.idx(a * p.L), q = p.S[i], nr = p.nor[i]; const x = q[0] - cx, y = q[1] - cy; if (x < -30 || x > GVW + 30 || y < -30 || y > GVH + 30) return;
       const usado = this.arosPasados.has(n);
       for (let k = 0; k < 14; k++) {
         const ang = k / 14 * Math.PI * 2, sen = Math.sin(ang), cos = Math.cos(ang);
@@ -438,7 +442,7 @@ SCENES.globos = {
       if (this.fpsProm) { panel(40, 102, 240, 14, 'rgba(20,40,90,0.9)', '#46d36a'); drawTextCenter('Cuadros: promedio ' + this.fpsProm + ', peor ' + this.fpsMin, 160, 105, '#ffffff'); }
       if (this.tf > 2.5 && Math.floor(T * 2) % 2) drawTextCenter('A: seguir', 160, 122, '#ffd23f', 1, '#281e3c');
     }
-    if (PROBADOR && this.fps) { const txt = this.fps + ' cuadros · peor ' + (this.fpsMin || '-'); panel(160 - textWidth(txt) / 2 - 4, 22, textWidth(txt) + 8, 14, 'rgba(20,40,90,0.8)', (this.fpsMin || 60) < 30 ? '#ff6b6b' : '#46d36a'); drawTextCenter(txt, 160, 25, '#ffffff'); }
+    if (PROBADOR && this.fps) { const txt = this.fps + '/' + (this.fpsMin || '-'); panel(W - textWidth(txt) - 8, H - 15, textWidth(txt) + 6, 13, 'rgba(20,40,90,0.8)', (this.fpsMin || 60) < 30 ? '#ff6b6b' : '#46d36a'); drawText(txt, W - textWidth(txt) - 5, H - 12, '#ffffff'); }
     if (PROBADOR) {
       const b = [['GAS', inp.gas], ['FRENO', inp.freno], ['A', inp.a], ['B', inp.b], ['R1', inp.r1], ['L1', inp.l1]];
       let x = 4; for (const [t, on] of b) { const w = t.length * 8 + 6; ctx.fillStyle = on ? '#46d36a' : 'rgba(20,40,90,0.55)'; ctx.fillRect(x, H - 13, w, 10); drawText(t, x + 3, H - 12, on ? '#ffffff' : '#9fb4d8'); x += w + 3; }
