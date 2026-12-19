@@ -26,5 +26,8 @@
   ['mapa', 'ladera', 'tilo', 'roco', 'sabio_gloton', 'rupestres', 'p_cata', 'p_roco', 'p_roca', 'p_lava',
    'o_nido', 'o_nido_roto', 'o_tortuga1', 'o_tortuga2', 'o_tortuga3', 'o_tortuga4', 'o_ojota', 'o_cangrejo', 'o_pina', 'o_bife', 'o_hielo_hueso', 'o_catapulta', 'o_pajaro',
    'h_craneo', 'h_costillas', 'h_pata_del', 'h_pata_del2', 'h_pata_tras', 'h_pata_tras2', 'h_cola1', 'h_cola2', 'h_cuello', 'h_cadera'].forEach(n => L.push(['c4_' + n, A + 'c4/' + n + '.png']));
-  loadAll(L).then(() => { goNow(location.hash === '#titulo' ? 'avTitulo' : 'presentacion'); requestAnimationFrame(frame); });
+  // capítulo 5: carreras de globos (carpeta c5)
+  ['bombo1', 'bombo2', 'bombo3', 'bombo4', 'bombo5', 'r_sandia', 'r_pescado', 'r_mamaiz', 'r_inflon', 'pres_puerto', 'pres_jardines', 'pres_cometas', 'pres_torre', 'pres_nubes']
+    .concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(k => 'borde' + k)).forEach(n => L.push(['c5_' + n, A + 'c5/' + n + '.png']));
+  loadAll(L).then(() => { goNow(location.hash === '#titulo' ? 'avTitulo' : location.hash === '#globos' ? 'globos' : 'presentacion'); requestAnimationFrame(frame); });
 })();

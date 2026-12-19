@@ -115,7 +115,8 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 addEventListener('pointerdown', () => { clicked = true; audioInit(); });
 const KEYMAP = { up: ['ArrowUp','KeyW'], down: ['ArrowDown','KeyS'], left: ['ArrowLeft','KeyA'], right: ['ArrowRight','KeyD'],
                  a: ['Space','KeyZ','Enter'], b: ['KeyX','Backspace','Escape','KeyV'], y: ['KeyC','KeyY'], start: ['KeyP'],
-                 x: ['KeyV'], bRojo: ['KeyX','Backspace','Escape'] };   // x y bRojo: para distinguir los 4 botones de colores (el X también vale como B)
+                 x: ['KeyV'], bRojo: ['KeyX','Backspace','Escape'],
+                 gas: ['KeyW'], freno: ['KeyS'], r1: ['KeyE'], l1: ['KeyQ'] };   // carreras: gatillos (gas/freno) y R1/L1 (corazones/burbujas)   // x y bRojo: para distinguir los 4 botones de colores (el X también vale como B)
 const inp = { p: {} }, prev = {}, padHeld = {};
 let padOn = false;
 function readInput() {
@@ -142,11 +143,14 @@ function readInput() {
     if (bt(2)) pad.x = true;
     if (bt(3)) pad.y = true;
     if (bt(9)) pad.start = true;
+    const val = i => (p.buttons[i] ? (p.buttons[i].value || (p.buttons[i].pressed ? 1 : 0)) : 0);
+    if (val(7) > 0.3) pad.gas = true; if (val(6) > 0.3) pad.freno = true;
+    if (bt(5)) pad.r1 = true; if (bt(4)) pad.l1 = true;
     for (const x of p.buttons) if (x && x.pressed) pad.any = true;
   }
   for (const n in pad) if (pad[n]) cur[n] = true;
   for (const c in hits) delete hits[c];
-  for (const n of ['up','down','left','right','a','b','y','start','x','bRojo','any']) {
+  for (const n of ['up','down','left','right','a','b','y','start','x','bRojo','gas','freno','r1','l1','any']) {
     inp.p[n] = !!cur[n] && !prev[n];
     inp[n] = !!cur[n];
     const held = (n === 'any' ? Object.values(keys).some(v => v) : KEYMAP[n].some(c => keys[c])) || !!pad[n];

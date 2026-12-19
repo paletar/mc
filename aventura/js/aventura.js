@@ -919,12 +919,13 @@ SCENES.vestidor = {
 
 // ---------- Título: elegir capítulo ----------
 const CAPITULOS = [{ n: 1, t: 'La Isla de Chocolate' }, { n: 2, t: 'La Isla de Helado' }, { n: 3, t: 'La Isla Arcoíris' }, { n: 4, t: 'La Isla de los Dinosaurios' }];
-const VERSION = 'v2.0.3';
+const VERSION = 'v2.0.4';
 const CARRERAS_PRUEBA = false;   // la prueba de carreras (Dustline): oculta, es una sorpresa para Cata
 SCENES.avTitulo = {
   enter() { this.t = 0; this.op = this.op || 0; playSong('titulo'); },
   update(dt) {
     this.t += dt;
+    if (inp.l1 && inp.r1 && this.t > 0.3) { SFX.ok(); go('globos'); return; }   // secreto: L1 + R1 juntos abre la prueba de carreras de globos
     if (CARRERAS_PRUEBA && (inp.p.up || inp.p.down)) { this.op = 1 - this.op; SFX.move(); }
     if ((inp.p.a || inp.p.start) && this.t > 0.3) {
       audioInit(); SFX.ok();
