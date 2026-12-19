@@ -237,6 +237,8 @@ SCENES.huesitos = {
       });
       if (mejor >= 0) { this.cur = mejor; SFX.move(); }
     }
+    // en el signo hay dos huesitos en el mismo lugar: al levantar, se agarra primero el parado
+    if (!this.mano && this.slots[this.cur].g === 1 && this.g[1].has('v')) this.cur = this.slots.findIndex(s => s.g === 1 && s.s === 'v');
     const sl = this.slots[this.cur];
     if (inp.p.a) {
       if (!this.mano) {
