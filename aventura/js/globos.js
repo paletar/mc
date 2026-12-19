@@ -6,10 +6,10 @@
    La línea de colores dice qué hacer: verde = fuego, amarillo = nada, rojo = frenar.
    R1 tira corazones y L1 tira burbujas (no hacen nada, son para jugar y probar los botones).
    ===================================================================== */
-const GLOBO_HW = 34;
-const GLOBO_SOLTAR = 75;
+const GLOBO_HW = 34;              // medio ancho de la pista
+const GLOBO_SOLTAR = 75;          // cuánto frena Bombo solo con soltar el fuego (px/s²)
 const GLOBO_ZOOM = 0.72;          // se ve el mundo más chico: más pista por delante
-const GVW = Math.round(W / GLOBO_ZOOM), GVH = Math.round(H / GLOBO_ZOOM);          // cuánto frena Bombo solo con soltar el fuego (px/s²)              // medio ancho de la pista
+const GVW = Math.round(W / GLOBO_ZOOM), GVH = Math.round(H / GLOBO_ZOOM);
 const PROBADOR = true;            // muestra abajo qué botones se están apretando (para probar el joystick)
 
 // Las pistas: puntos por donde pasa la curva (se cierra sola) y qué cosas asoman por los bordes
@@ -21,7 +21,7 @@ const PISTAS_GLOBO = {
   },
 };
 const RIVALES_GLOBO = {
-  sandia:  { img: 'c5_r_sandia',  vmax: 142, hab: 0.74 },
+  sandia:  { img: 'c5_r_sandia',  vmax: 165, hab: 0.84 },
   pescado: { img: 'c5_r_pescado', vmax: 175, hab: 0.90 },
   mamaiz:  { img: 'c5_r_mamaiz',  vmax: 185, hab: 0.92 },
   inflon:  { img: 'c5_r_inflon',  vmax: 200, hab: 0.95 },
@@ -105,17 +105,21 @@ SCENES.globos = {
     this.prepararLinea();
     this.decorar();
     this.prerender();
-    this.yo = { s: 0, d: -11, v: 0, vuelta: 0, alt: 0, fuego: 0, fuera: 0, mareo: 0 };
+    { const [x, y] = this.pos(0, -11), t = this.pista.tan[0];
+      this.yo = { s: 0, d: -11, i: 0, v: 0, x, y, vx: 0, vy: 0, a: Math.atan2(t[1], t[0]), vl: 0, vuelta: 0, alt: 0, fuego: 0 };
+      this.camA = this.yo.a; }
     this.riv = { s: 0, d: 12, v: 0, vuelta: 0, bob: 1.7 };
     this.fase = 'pres'; this.tf = 0; this.cuenta = 3;
     this.parts = []; this.cartel = null; this.turbo = 0; this.menu = null; this.repetir = 0;
     this.arosPasados = new Set(); this.cadena = 0; this.juntados = 0; this.sacudir = 0;
     this.brillos = []; for (let k = 0; k < 40; k++) this.brillos.push({ s: (k + 0.5) / 40 * this.pista.L, d: Math.sin(k * 1.7) * 18 });
     this.nubesBajas = []; this.nubesAltas = [];
-    for (let i = 0; i < 14; i++) this.nubesBajas.push({ x: Math.random() * 1700, y: Math.random() * 1100, s: 6 + Math.random() * 6, sem: i + 1 });
-    for (let i = 0; i < 6; i++) this.nubesAltas.push({ x: Math.random() * 2100, y: Math.random() * 1400, s: 14 + Math.random() * 8, sem: i + 30 });
-    playSong('globos');
+    for (let i = 0; i < 40; i++) this.nubesBajas.push({ x: -200 + Math.random() * 1900, y: -200 + Math.random() * 1400, s: 6 + Math.random() * 7, sem: i + 1 });
+    for (let i = 0; i < 16; i++) this.nubesAltas.push({ x: -200 + Math.random() * 1900, y: -200 + Math.random() * 1400, s: 12 + Math.random() * 8, sem: i + 60 });
+    stopSong();   // en la carrera no hay música: suenan el quemador y el viento
+    this.sonidoQuemador();
   },
+  exit() { this.apagarSonido(); },
   // velocidad máxima segura en cada punto de la pista y color de la línea
   prepararLinea() {
     const p = this.pista, lim = [];
@@ -181,9 +185,10 @@ SCENES.globos = {
     this.globitos = COLORES_FIESTA.concat(['#ffffff']).map(col => { const b = document.createElement('canvas'); b.width = 8; b.height = 8; const bg = b.getContext('2d');
       bg.fillStyle = '#281e3c'; bg.beginPath(); bg.arc(4, 4, 3.6, 0, 7); bg.fill(); bg.fillStyle = col; bg.beginPath(); bg.arc(4, 4, 2.6, 0, 7); bg.fill(); bg.fillStyle = '#fff'; bg.fillRect(3, 2, 1, 1); return b; });
   },
-  copiarCapa(cx, cy) {   // copia el pedazo visible de la pista, sin salirse de la imagen grande
-    const c = this.capa; let sx = Math.round(cx - this.capaO[0]), sy = Math.round(cy - this.capaO[1]), dx = 0, dy = 0, w = GVW, h = GVH;
-    if (sx < 0) { dx = -sx; w += sx; sx = 0; } if (sy < 0) { dy = -sy; h += sy; sy = 0; }
+  copiarCapa() {   // copia el pedazo de la pista que rodea a la cámara (ya estamos en coordenadas del mundo)
+    const c = this.capa, r = Math.ceil(this.camR); let sx = Math.round(this.camL[0] - r - this.capaO[0]), sy = Math.round(this.camL[1] - r - this.capaO[1]), w = r * 2, h = r * 2;
+    let dx = sx + this.capaO[0], dy = sy + this.capaO[1];
+    if (sx < 0) { dx -= sx; w += sx; sx = 0; } if (sy < 0) { dy -= sy; h += sy; sy = 0; }
     w = Math.min(w, c.width - sx); h = Math.min(h, c.height - sy);
     if (w > 0 && h > 0) ctx.drawImage(c, sx, sy, w, h, dx, dy, w, h);
   },
@@ -240,36 +245,55 @@ SCENES.globos = {
   },
   gas() { return inp.gas || inp.a; },
   frenando() { return inp.freno || inp.b; },
+  // Bombo se mueve libre con inercia, como el auto del Dustline: Caro apunta hacia la pista, pero el globo tarda en
+  // girar; si entra rápido se abre de a poco y pierde algo de velocidad. Soltando el fuego se vuelve a cerrar.
   mover(dt, solo) {
     const yo = this.yo, p = this.pista;
     const g = !solo && this.gas(), f = !solo && this.frenando();
     yo.fuego += ((g ? 1 : 0) - yo.fuego) * Math.min(1, dt * 6);
     const vm = this.vmax + (this.turbo > 0 ? 55 : 0);
-    if (g) yo.v += this.acel * dt; else yo.v -= GLOBO_SOLTAR * dt;
-    if (f) yo.v -= this.freno * dt;
-    if (solo) yo.v += (90 - yo.v) * Math.min(1, dt);
-    if (yo.v > vm) yo.v += (vm - yo.v) * Math.min(1, dt * 2.5);
-    yo.v = Math.max(25, yo.v);
+    const ca = Math.cos(yo.a), sa = Math.sin(yo.a);
+    let vf = yo.vx * ca + yo.vy * sa, vl = -yo.vx * sa + yo.vy * ca;
+    if (g) { const r = Math.max(0, vf) / vm; vf += this.acel * Math.max(0.12, 1.25 - r * r) * dt; }   // empuja fuerte al principio y se apaga cerca del máximo
+    else vf -= (vf > 40 ? GLOBO_SOLTAR : 0) * dt;
+    if (f) vf -= this.freno * dt;
+    if (solo) vf += (90 - vf) * Math.min(1, dt);
+    if (vf > vm) vf += (vm - vf) * Math.min(1, dt * 2);
+    vf = Math.max(15, vf);
+    // agarre: el aire saca de a poco el movimiento de costado; lo que no alcanza a sacar es el derrape
+    const quita = this.agarre * dt; vl = Math.sign(vl) * Math.max(0, Math.abs(vl) - quita);
+    vf -= Math.abs(vl) * 2.2 * dt;    // derrapar cuesta un poco de velocidad
+    yo.vl = vl;
+    yo.vx = ca * vf - sa * vl; yo.vy = sa * vf + ca * vl;
     if (this.turbo > 0) this.turbo -= dt;
-    // curvas: si entra pasado, Bombo se abre un poco y pierde algo de velocidad, pero sigue
-    const i = this.idx(yo.s), k = p.kap[i], lat = yo.v * yo.v * Math.abs(k);
-    yo.pasado = Math.max(0, (lat - this.agarre) / this.agarre);
-    if (yo.mareo > 0) { yo.mareo -= dt; yo.v = Math.min(yo.v, 70); }
-    else if (lat > this.agarre * 1.45 && !solo) {   // entró muy pasado a una curva cerrada: Bombo se marea y da una vuelta
-      yo.mareo = 0.8; yo.v *= 0.5; SFX.dolor(); this.sacudir = 0.3; this.cartel = { txt: '¡Bombo se mareó! Frená antes de la curva', t: 1.8 };
-    } else if (yo.pasado > 0.05) yo.d -= Math.sign(k) * Math.min(70, 15 + yo.pasado * 80) * dt;   // se abre un poquito
-    else yo.d += Math.sign(-yo.d) * Math.min(Math.abs(yo.d), 30 * dt);   // Caro vuelve al centro
-    // los banderines rebotan: nunca se sale de la pista
-    if (Math.abs(yo.d) > GLOBO_HW - 6) { yo.d = Math.sign(yo.d) * (GLOBO_HW - 6); yo.v *= 1 - 0.8 * dt; if (!(yo.roce > 0)) { yo.v *= 0.9; SFX.bump(); this.sacudir = 0.2; } yo.roce = 0.4; }
+    // Caro apunta a un punto más adelante en la pista
+    const look = 26 + vf * 0.3, [tx, ty] = this.pos(yo.s + look, 0);
+    const err = Math.atan2(ty - yo.y, tx - yo.x) - yo.a, e = Math.atan2(Math.sin(err), Math.cos(err));
+    yo.a += Math.max(-2.6, Math.min(2.6, e * 4.5)) * dt;
+    yo.x += yo.vx * dt; yo.y += yo.vy * dt;
+    // dónde quedó respecto de la pista
+    let best = 1e12, bi = yo.i;
+    for (let k = -8; k <= 24; k++) { const i = (yo.i + k + p.N) % p.N, q = p.S[i], dd = (q[0] - yo.x) ** 2 + (q[1] - yo.y) ** 2; if (dd < best) { best = dd; bi = i; } }
+    if (bi < yo.i - p.N / 2) { yo.vuelta++; if (!solo && yo.vuelta < this.def.vueltas) { this.cartel = { txt: '¡Última vuelta!', t: 2 }; SFX.control(); } this.arosPasados.clear(); this.brillos.forEach(b => b.tomado = false); }
+    yo.i = bi; yo.s = bi * 4;
+    const n = p.nor[bi], q = p.S[bi]; yo.d = (yo.x - q[0]) * n[0] + (yo.y - q[1]) * n[1];
+    // los banderines rebotan suave: nunca se sale de la pista
+    const lim = GLOBO_HW - 5;
+    if (Math.abs(yo.d) > lim) {
+      const sg = Math.sign(yo.d), ex = Math.abs(yo.d) - lim;
+      yo.x -= n[0] * sg * ex; yo.y -= n[1] * sg * ex; yo.d = sg * lim;
+      const vn = yo.vx * n[0] + yo.vy * n[1]; if (Math.sign(vn) === sg) { yo.vx -= n[0] * vn * 1.3; yo.vy -= n[1] * vn * 1.3; }
+      yo.vx *= 1 - 1.2 * dt; yo.vy *= 1 - 1.2 * dt;
+      if (!(yo.roce > 0)) { SFX.bump(); this.sacudir = 0.15; } yo.roce = 0.35;
+    }
     if (yo.roce > 0) yo.roce -= dt;
-    yo.s += yo.v * dt;
-    if (yo.s >= p.L) { yo.s -= p.L; yo.vuelta++; if (!solo && yo.vuelta < this.def.vueltas) { this.cartel = { txt: '¡Última vuelta!', t: 2 }; SFX.control(); } this.arosPasados.clear(); this.brillos.forEach(b => b.tomado = false); }
+    yo.v = Math.hypot(yo.vx, yo.vy);
     yo.alt = 5 + yo.fuego * 5 + Math.sin(T * 2.2) * 1.2;
-    const [bx, by] = this.pos(yo.s, yo.d);
+    const bx = yo.x, by = yo.y;
     // aros de globitos: turbo, y si se encadenan se suma
-    this.def.aros.forEach((a, n) => {
-      const sa = a * p.L; if (this.arosPasados.has(n)) return;
-      if (yo.s > sa && yo.s - sa < 20) { this.arosPasados.add(n);
+    this.def.aros.forEach((a, k) => {
+      const sa2 = a * p.L; if (this.arosPasados.has(k)) return;
+      if (yo.s > sa2 && yo.s - sa2 < 24) { this.arosPasados.add(k);
         if (Math.abs(yo.d) < 18) {
           this.cadena = (this.turbo > 0 ? (this.cadena || 0) + 1 : 1); this.turbo = Math.min(4, Math.max(this.turbo, 0) + 1.4);
           SFX.pelota(); this.sacudir = 0.2;
@@ -279,11 +303,30 @@ SCENES.globos = {
       }
     });
     // corrientes de viento: empujan un montón
-    (this.def.vientos || []).forEach(a => { const sa = a * p.L, ds = yo.s - sa; if (ds > 0 && ds < 90) { yo.v += 160 * dt; if (!this.enViento) { this.enViento = true; tone(300, now(), 0.5, 'sawtooth', 0.03, null, 900); } } });
-    if (!(this.def.vientos || []).some(a => { const ds = yo.s - a * p.L; return ds > 0 && ds < 90; })) this.enViento = false;
+    let enV = false;
+    (this.def.vientos || []).forEach(a => { const ds = yo.s - a * p.L; if (ds > 0 && ds < 90) { enV = true; const t = p.tan[bi]; yo.vx += t[0] * 160 * dt; yo.vy += t[1] * 160 * dt; } });
+    if (enV && !this.enViento) tone(300, now(), 0.5, 'sawtooth', 0.03, null, 900);
+    this.enViento = enV;
     // brillitos para juntar
-    for (const b of this.brillos) { if (b.tomado) continue; const [x, y] = this.pos(b.s, b.d); if (Math.hypot(x - bx, y - by) < 12) { b.tomado = true; this.juntados++; if (yo.v < this.vmax) yo.v = Math.min(this.vmax, yo.v + 12); tone(1568, now(), 0.05, 'square', 0.04); tone(2093, now() + 0.05, 0.08, 'square', 0.04); } }
+    for (const b of this.brillos) { if (b.tomado) continue; const [x, y] = this.pos(b.s, b.d); if (Math.abs(x - bx) < 12 && Math.abs(y - by) < 12) { b.tomado = true; this.juntados++; tone(1568, now(), 0.05, 'square', 0.04); tone(2093, now() + 0.05, 0.08, 'square', 0.04); } }
+    this.actualizarSonido();
   },
+  // quemador y viento que suenan todo el tiempo, más fuerte cuanto más fuego y más velocidad
+  sonidoQuemador() {
+    this.apagarSonido();
+    if (!AC) return;
+    try {
+      const buf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const mk = (tipo, f) => { const src = AC.createBufferSource(); src.buffer = buf; src.loop = true; const fi = AC.createBiquadFilter(); fi.type = tipo; fi.frequency.value = f; const ga = AC.createGain(); ga.gain.value = 0; src.connect(fi); fi.connect(ga); ga.connect(master); src.start(); return { src, fi, ga }; };
+      this.snd = { fuego: mk('bandpass', 500), aire: mk('lowpass', 600) };
+    } catch (e) { this.snd = null; }
+  },
+  actualizarSonido() {
+    const s = this.snd; if (!s || !AC) return; const t = AC.currentTime, f = this.yo.fuego, r = Math.min(1.3, this.yo.v / this.vmax);
+    s.fuego.ga.gain.setTargetAtTime(0.02 + f * 0.11, t, 0.05); s.fuego.fi.frequency.setTargetAtTime(350 + f * 500 + r * 200, t, 0.08);
+    s.aire.ga.gain.setTargetAtTime(r * 0.06, t, 0.15); s.aire.fi.frequency.setTargetAtTime(300 + r * 900, t, 0.15);
+  },
+  apagarSonido() { const s = this.snd; if (s) { try { s.fuego.src.stop(); s.aire.src.stop(); } catch (e) {} } this.snd = null; },
   moverRival(dt) {
     const r = this.riv, R = this.rivalDef, p = this.pista;
     let obj = Math.min(R.vmax, this.ideal[this.idx(r.s)] * R.hab + 8);
@@ -302,62 +345,73 @@ SCENES.globos = {
       this.gano = this.progreso(this.yo) >= this.progreso(this.riv);
       this.fase = 'fin'; this.tf = 0;
       if (this.fpsCant) { this.fpsProm = Math.round(this.fpsSum / this.fpsCant); try { localStorage.setItem('mc2_fps_globos', JSON.stringify({ prom: this.fpsProm, peor: this.fpsMin, cuando: new Date().toLocaleString() })); } catch (e) {} }
-      if (this.gano) { SFX.victoria(); const [x, y] = this.pos(this.yo.s, this.yo.d); for (let j = 0; j < 40; j++) this.parts.push({ tipo: 'brillo', x, y, vx: (Math.random() - 0.5) * 160, vy: (Math.random() - 0.5) * 160, t: 0, vida: 1.4, c: COLORES_FIESTA[j % 6] }); }
+      if (this.gano) { SFX.victoria(); const x = this.yo.x, y = this.yo.y; for (let j = 0; j < 40; j++) this.parts.push({ tipo: 'brillo', x, y, vx: (Math.random() - 0.5) * 160, vy: (Math.random() - 0.5) * 160, t: 0, vida: 1.4, c: COLORES_FIESTA[j % 6] }); }
       else SFX.pierdeGorro();
     }
   },
   chiches(dt) {   // corazones (R1) y burbujas (L1)
     this.repetir -= dt;
-    const yo = this.yo, i = this.idx(yo.s), t = this.pista.tan[i], [x, y] = this.pos(yo.s, yo.d);
+    const yo = this.yo, t = [Math.cos(yo.a), Math.sin(yo.a)], x = yo.x, y = yo.y;
     if ((inp.p.r1 || (inp.r1 && this.repetir <= 0))) {
       this.repetir = 0.14; const c = COLORES_FIESTA[Math.floor(Math.random() * 6)];
-      this.parts.push({ tipo: 'corazon', x, y: y - yo.alt - 8, vx: t[0] * (yo.v + 110) + (Math.random() - 0.5) * 30, vy: t[1] * (yo.v + 110) - 20 + (Math.random() - 0.5) * 30, t: 0, vida: 1.3, c });
+      this.parts.push({ tipo: 'corazon', x, y, alto: yo.alt + 8, vx: t[0] * (yo.v + 110) + (Math.random() - 0.5) * 30, vy: t[1] * (yo.v + 110) - 20 + (Math.random() - 0.5) * 30, t: 0, vida: 1.3, c });
       tone(1200 + Math.random() * 600, now(), 0.06, 'triangle', 0.05, null, 1800);
     }
     if ((inp.p.l1 || (inp.l1 && this.repetir <= 0))) {
       this.repetir = 0.14;
-      this.parts.push({ tipo: 'burbuja', x: x + (Math.random() - 0.5) * 10, y: y - yo.alt - 4, vx: t[0] * (yo.v * 0.6) + (Math.random() - 0.5) * 40, vy: t[1] * (yo.v * 0.6) - 25, t: 0, vida: 1.6, r: 3 + Math.random() * 4 });
+      this.parts.push({ tipo: 'burbuja', x: x + (Math.random() - 0.5) * 10, y, alto: yo.alt + 4, vx: t[0] * (yo.v * 0.6) + (Math.random() - 0.5) * 40, vy: t[1] * (yo.v * 0.6), t: 0, vida: 1.6, r: 3 + Math.random() * 4 });
       tone(500 + Math.random() * 300, now(), 0.08, 'sine', 0.06, null, 900);
     }
-    for (const q of this.parts) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.tipo === 'burbuja') { q.vy -= 18 * dt; q.vx *= 0.98; } else { q.vx *= 0.985; q.vy *= 0.985; } }
+    for (const q of this.parts) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.tipo === 'burbuja') { q.alto += 18 * dt; q.vx *= 0.98; q.vy *= 0.98; } else { q.vx *= 0.985; q.vy *= 0.985; if (q.alto != null) q.alto += 10 * dt; } }
     this.parts = this.parts.filter(q => q.t < q.vida);
   },
-  actualizarNubes(dt) { for (const n of this.nubesAltas) n.x += 6 * dt; for (const n of this.nubesBajas) n.x += 2 * dt; },
+  actualizarNubes(dt) { for (const n of this.nubesAltas) n.x += 8 * dt; for (const n of this.nubesBajas) n.x += 3 * dt; },
+  // de mundo a pantalla, con la cámara girada para que la pista que viene quede siempre para arriba
+  scr(x, y) { const dx = x - this.camL[0], dy = y - this.camL[1]; return [this.camO[0] + (dx * this.camC - dy * this.camS) * GLOBO_ZOOM, this.camO[1] + (dx * this.camS + dy * this.camC) * GLOBO_ZOOM]; },
+  ve(x, y, m) { const dx = x - this.camL[0], dy = y - this.camL[1], r = this.camR + (m || 0); return dx * dx + dy * dy < r * r; },
   draw() {
     if (this.fase === 'pres') { this.dibujarPres(); return; }
-    const yo = this.yo, p = this.pista, i = this.idx(yo.s), [bx, by] = this.pos(yo.s, yo.d);
+    const yo = this.yo, p = this.pista;
     if (this.sacudir > 0) this.sacudir -= 1 / 60;
-    const sh = this.sacudir > 0 ? (Math.random() - 0.5) * 4 : 0;
-    const cx = bx + p.tan[i][0] * 130 - GVW / 2 + sh, cy = by + p.tan[i][1] * 30 - GVH / 2 + 18 + sh;
-    this.cam = [cx, cy];
+    const sh = this.sacudir > 0 ? (Math.random() - 0.5) * 3 : 0;
+    // la cámara sigue hacia dónde va el camino que viene (no cada movimiento chico)
+    let sx = 0, sy = 0; for (let j = 2; j <= 70; j += 4) { const t = p.tan[(yo.i + j) % p.N]; sx += t[0]; sy += t[1]; }
+    const obj = Math.atan2(sy, sx); let d = obj - this.camA; d = Math.atan2(Math.sin(d), Math.cos(d));
+    this.camA += Math.max(-1.4 / 60, Math.min(1.4 / 60, d * 0.05));
+    const th = -Math.PI / 2 - this.camA;
+    this.camC = Math.cos(th); this.camS = Math.sin(th);
+    this.camL = [yo.x + Math.cos(this.camA) * 40 + sh, yo.y + Math.sin(this.camA) * 40 + sh];
+    this.camO = [W / 2, H * 0.5]; this.camR = Math.hypot(GVW, GVH) / 2 + 10;
     ctx.drawImage(globoCielo(), 0, 0);
-    // nubes de abajo (lejanas, se mueven más lento)
-    for (const n of this.nubesBajas) { const img = globoNube(n.sem, Math.round(n.s), 0.75); const x = ((n.x - cx * 0.55) % 1700 + 1700) % 1700 - 300, y = ((n.y - cy * 0.55) % 1100 + 1100) % 1100 - 200; if (x > -img.width && x < W && y > -img.height && y < H) ctx.drawImage(img, x | 0, y | 0); }
-    ctx.save(); ctx.scale(GLOBO_ZOOM, GLOBO_ZOOM); ctx.imageSmoothingEnabled = true;
-    this.copiarCapa(cx, cy);
-    this.dibujarLinea(cx, cy);
-    this.dibujarVientos(cx, cy);
-    this.dibujarBrillos(cx, cy);
-    this.dibujarAros(cx, cy, false);
-    // sombras y globos (de atrás para adelante)
-    const cosas = [];
-    const r = this.riv, [rx, ry] = this.pos(r.s, r.d);
-    cosas.push({ x: rx, y: ry, img: IMG[this.rivalDef.img], alt: 8 + Math.sin(T * 2 + r.bob) * 1.5 });
-    cosas.push({ x: bx, y: by, img: IMG['c5_bombo' + this.etapa], alt: yo.alt, yo: true });
-    for (const c of cosas) ctx.drawImage(this.sombra, Math.round(c.x - cx + c.alt * 0.5 - 11), Math.round(c.y - cy + 6));
-    cosas.sort((a, b) => a.y - b.y);
-    for (const c of cosas) { if (!c.img) continue; const x = c.x - cx - c.img.width / 2, y = c.y - cy - c.img.height + 6 - c.alt;
-      const mar = c.yo && this.yo.mareo > 0 ? Math.sin(T * 40) * 2 : 0;
-      ctx.drawImage(c.img, (x + mar) | 0, y | 0);
-      if (mar) for (let j = 0; j < 3; j++) { const a = T * 8 + j * 2.1; ctx.fillStyle = '#ffd23f'; ctx.fillRect((c.x - cx + Math.cos(a) * 10) | 0, (y - 4 + Math.sin(a) * 3) | 0, 3, 3); }
-      if (c.yo && this.yo.fuego > 0.4) { ctx.fillStyle = Math.floor(T * 20) % 2 ? '#ffd23f' : '#ff8c3f'; ctx.fillRect((c.x - cx - 1) | 0, (y + c.img.height * 0.56) | 0, 3, 3); }
-      if (c.yo && this.turbo > 0) { for (let j = 0; j < 3; j++) { ctx.fillStyle = COLORES_FIESTA[(Math.floor(T * 12) + j) % 6]; ctx.fillRect((c.x - cx - p.tan[i][0] * (14 + j * 6) + (Math.random() - 0.5) * 6) | 0, (c.y - cy - c.alt - p.tan[i][1] * (14 + j * 6)) | 0, 2, 2); } }
-    }
-    this.dibujarAros(cx, cy, true);
-    this.dibujarParts(cx, cy);
+    // mundo girado
+    ctx.save(); ctx.translate(this.camO[0], this.camO[1]); ctx.scale(GLOBO_ZOOM, GLOBO_ZOOM); ctx.rotate(th); ctx.translate(-this.camL[0], -this.camL[1]);
+    ctx.imageSmoothingEnabled = true;
+    for (const n of this.nubesBajas) { const img = globoNube(n.sem, Math.round(n.s), 0.75); if (this.ve(n.x, n.y, img.width)) ctx.drawImage(img, n.x - img.width / 2, n.y - img.height / 2); }
+    this.copiarCapa();
+    this.dibujarLinea(0, 0);
+    this.dibujarVientos(0, 0);
+    this.dibujarBrillos(0, 0);
     ctx.restore(); ctx.imageSmoothingEnabled = false;
-    // nubes altas: pasan por arriba de todo, más rápido
-    for (const n of this.nubesAltas) { const img = globoNube(n.sem, Math.round(n.s), 0.8); const x = ((n.x - cx * 1.3) % 2100 + 2100) % 2100 - 400, y = ((n.y - cy * 1.3) % 1400 + 1400) % 1400 - 300; if (x > -img.width && x < W && y > -img.height && y < H) ctx.drawImage(img, x | 0, y | 0); }
+    // sombras, aros y globos, derechos en la pantalla
+    this.dibujarAros(false);
+    const r = this.riv, [rx, ry] = this.pos(r.s, r.d);
+    const cosas = [{ x: rx, y: ry, img: IMG[this.rivalDef.img], alt: 8 + Math.sin(T * 2 + r.bob) * 1.5 }, { x: yo.x, y: yo.y, img: IMG['c5_bombo' + this.etapa], alt: yo.alt, yo: true }];
+    for (const c of cosas) { c.s = this.scr(c.x, c.y); ctx.drawImage(this.sombra, Math.round(c.s[0] + c.alt * 0.4 - 11), Math.round(c.s[1] + 4)); }
+    cosas.sort((a, b) => a.s[1] - b.s[1]);
+    for (const c of cosas) { if (!c.img) continue;
+      const k = 0.85, w = c.img.width * k, h = c.img.height * k, x = c.s[0], y = c.s[1] + 4 - c.alt;
+      // Bombo se inclina hacia afuera cuando derrapa
+      const inc = c.yo ? Math.max(-0.4, Math.min(0.4, -this.yo.vl * 0.006)) + Math.sin(T * 3) * 0.03 : Math.sin(T * 2 + 1) * 0.04;
+      ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(inc); ctx.drawImage(c.img, -w / 2, -h, w, h); ctx.restore();
+      if (c.yo && this.yo.fuego > 0.3) { const fl = 2 + Math.floor(this.yo.fuego * 2 + Math.random() * 2); ctx.fillStyle = Math.floor(T * 20) % 2 ? '#ffd23f' : '#ff8c3f'; ctx.fillRect(Math.round(x - fl / 2 + Math.sin(inc) * h * 0.3), Math.round(y - h * 0.3 - fl), fl, fl); }
+      if (c.yo && this.turbo > 0) for (let j = 0; j < 4; j++) { ctx.fillStyle = COLORES_FIESTA[(Math.floor(T * 12) + j) % 6]; ctx.fillRect(Math.round(x + (Math.random() - 0.5) * 8), Math.round(y + 6 + j * 5), 2, 2); }
+    }
+    this.dibujarAros(true);
+    this.dibujarParts();
+    // nubes altas: pasan por arriba de todo
+    ctx.save(); ctx.translate(this.camO[0], this.camO[1]); ctx.scale(GLOBO_ZOOM * 1.25, GLOBO_ZOOM * 1.25); ctx.rotate(th); ctx.translate(-this.camL[0], -this.camL[1]);
+    for (const n of this.nubesAltas) { const img = globoNube(n.sem, Math.round(n.s), 0.8); if (this.ve(n.x, n.y, img.width)) ctx.drawImage(img, n.x - img.width / 2, n.y - img.height / 2); }
+    ctx.restore();
     this.dibujarVelocidad();
     this.dibujarHUD();
   },
@@ -367,20 +421,20 @@ SCENES.globos = {
       const s0 = a * p.L;
       for (let ds = 0; ds < 90; ds += 15) for (const off of [-14, 0, 14]) {
         const s = s0 + ds + (T * 120) % 15, i = this.idx(s), q = p.S[i], t = p.tan[i], n = p.nor[i];
-        const x = q[0] + n[0] * off - cx, y = q[1] + n[1] * off - cy; if (x < -10 || x > GVW + 10 || y < -10 || y > GVH + 10) continue;
+        const x = q[0] + n[0] * off, y = q[1] + n[1] * off; if (!this.ve(x, y, 10)) continue;
         ctx.moveTo(x - t[0] * 5 + n[0] * 4, y - t[1] * 5 + n[1] * 4); ctx.lineTo(x, y); ctx.lineTo(x - t[0] * 5 - n[0] * 4, y - t[1] * 5 - n[1] * 4);
       }
     }
     ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2; ctx.stroke();
   },
   dibujarBrillos(cx, cy) {
-    for (const b of this.brillos) { if (b.tomado) continue; const [x0, y0] = this.pos(b.s, b.d); const x = x0 - cx, y = y0 - cy - 6 + Math.sin(T * 4 + b.s) * 2; if (x < -6 || x > GVW + 6 || y < -6 || y > GVH + 6) continue;
+    for (const b of this.brillos) { if (b.tomado) continue; const [x, y] = this.pos(b.s, b.d); if (!this.ve(x, y, 6)) continue;
       const g = Math.floor(T * 8 + b.s) % 2; ctx.fillStyle = '#281e3c'; ctx.fillRect((x - 2) | 0, (y - 4) | 0, 5, 9); ctx.fillRect((x - 4) | 0, (y - 2) | 0, 9, 5);
       ctx.fillStyle = g ? '#fff6b0' : '#ffd23f'; ctx.fillRect((x - 1) | 0, (y - 3) | 0, 3, 7); ctx.fillRect((x - 3) | 0, (y - 1) | 0, 7, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(x | 0, y | 0, 1, 1); }
   },
   dibujarVelocidad() {   // rayitas de viento cuando va rápido
     const v = this.yo.v; if (v < 120 || this.fase !== 'carrera') return;
-    const t = this.pista.tan[this.idx(this.yo.s)], n = Math.floor((v - 110) / 10) + (this.turbo > 0 ? 6 : 0);
+    const t = [0, -1], n = Math.floor((v - 110) / 10) + (this.turbo > 0 ? 6 : 0);
     if (!this.rayas) this.rayas = [];
     while (this.rayas.length < n) this.rayas.push({ x: Math.random() * W, y: Math.random() * H, l: 8 + Math.random() * 14 });
     this.rayas.length = Math.min(this.rayas.length, n);
@@ -398,22 +452,22 @@ SCENES.globos = {
       for (const i of tr[col]) { const a = p.S[i], b = p.S[(i + 1) % p.N]; ctx.moveTo(a[0] - cx, a[1] - cy); ctx.lineTo(b[0] - cx, b[1] - cy); }
       ctx.strokeStyle = cols[col]; ctx.lineWidth = 3; ctx.stroke(); }
   },
-  dibujarAros(cx, cy, delante) {   // aro de globitos cruzando la pista; mitad de atrás y mitad de adelante
+  dibujarAros(delante) {   // aro de globitos cruzando la pista, parado en el aire; mitad de atrás y mitad de adelante
     const p = this.pista;
     this.def.aros.forEach((a, n) => {
-      const i = this.idx(a * p.L), q = p.S[i], nr = p.nor[i]; const x = q[0] - cx, y = q[1] - cy; if (x < -30 || x > GVW + 30 || y < -30 || y > GVH + 30) return;
+      const i = this.idx(a * p.L), q = p.S[i], nr = p.nor[i]; if (!this.ve(q[0], q[1], 30)) return;
       const usado = this.arosPasados.has(n);
       for (let k = 0; k < 14; k++) {
         const ang = k / 14 * Math.PI * 2, sen = Math.sin(ang), cos = Math.cos(ang);
         if ((sen > 0) !== delante) continue;
-        const ox = nr[0] * cos * 15, oy = nr[1] * cos * 15 - sen * 7 - 8;
-        ctx.drawImage(this.globitos[usado ? 6 : k % 6], Math.round(x + ox - 4), Math.round(y + oy - 4));
+        const [x, y] = this.scr(q[0] + nr[0] * cos * 17, q[1] + nr[1] * cos * 17);
+        ctx.drawImage(this.globitos[usado ? 6 : k % 6], Math.round(x - 4), Math.round(y - 4 - (sen * 7 + 9)));
       }
     });
   },
-  dibujarParts(cx, cy) {
+  dibujarParts() {
     for (const q of this.parts) {
-      const x = q.x - cx, y = q.y - cy, vida = 1 - q.t / q.vida;
+      const [x, y0] = this.scr(q.x, q.y), y = y0 - (q.alto || 0), vida = 1 - q.t / q.vida;
       if (q.tipo === 'corazon') { ctx.globalAlpha = Math.min(1, vida * 2); corazonPix(x, y + Math.sin(q.t * 9) * 2, 2, q.c); ctx.globalAlpha = 1; }
       else if (q.tipo === 'burbuja') { ctx.globalAlpha = Math.min(1, vida * 2); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, q.r, 0, 7); ctx.stroke();
         ctx.fillStyle = 'rgba(200,240,255,0.35)'; ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillRect((x - q.r * 0.4) | 0, (y - q.r * 0.5) | 0, 1, 1); ctx.globalAlpha = 1; }

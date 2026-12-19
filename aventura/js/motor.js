@@ -161,12 +161,19 @@ function readInput() {
 
 // ---------- Sonido ----------
 let AC = null, master = null, musicGain = null;
+// la música se puede apagar desde el título (botón Y); queda guardado
+function musicaPrendida() { try { return localStorage.getItem('mc2_musica') !== 'no'; } catch (e) { return true; } }
+function cambiarMusica() {
+  const on = !musicaPrendida(); try { localStorage.setItem('mc2_musica', on ? 'si' : 'no'); } catch (e) {}
+  if (musicGain && AC) musicGain.gain.setTargetAtTime(on ? 0.22 : 0, AC.currentTime, 0.05);
+  return on;
+}
 function audioInit() {
   try {
     if (!AC) {
       AC = new (window.AudioContext || window.webkitAudioContext)();
       master = AC.createGain(); master.gain.value = 0.9; master.connect(AC.destination);
-      musicGain = AC.createGain(); musicGain.gain.value = 0.5; musicGain.connect(master);
+      musicGain = AC.createGain(); musicGain.gain.value = musicaPrendida() ? 0.22 : 0; musicGain.connect(master);
     }
     if (AC.state === 'suspended') AC.resume();
   } catch (e) {}
@@ -332,7 +339,7 @@ function guardar() {}
 const SCENES = {};
 let scene = null, sceneName = '', T = 0, fade = 0, fadeTo = null;
 function go(name, arg) { fadeTo = { name, arg }; fade = Math.max(fade, 0.001); }
-function goNow(name, arg) { sceneName = name; scene = SCENES[name]; scene.enter && scene.enter(arg); }
+function goNow(name, arg) { if (scene && scene.exit) scene.exit(); sceneName = name; scene = SCENES[name]; scene.enter && scene.enter(arg); }
 
 let last = performance.now();
 function frame(t) {

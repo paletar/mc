@@ -919,13 +919,14 @@ SCENES.vestidor = {
 
 // ---------- Título: elegir capítulo ----------
 const CAPITULOS = [{ n: 1, t: 'La Isla de Chocolate' }, { n: 2, t: 'La Isla de Helado' }, { n: 3, t: 'La Isla Arcoíris' }, { n: 4, t: 'La Isla de los Dinosaurios' }];
-const VERSION = 'v2.0.9';
+const VERSION = 'v2.1.0';
 const CARRERAS_PRUEBA = false;   // la prueba de carreras (Dustline): oculta, es una sorpresa para Cata
 SCENES.avTitulo = {
   enter() { this.t = 0; this.op = this.op || 0; playSong('titulo'); },
   update(dt) {
     this.t += dt;
-    if (inp.l1 && inp.r1 && this.t > 0.3) { SFX.ok(); go('globos'); return; }   // secreto: L1 + R1 juntos abre la prueba de carreras de globos
+    if (inp.l1 && inp.r1 && this.t > 0.3) { SFX.ok(); go('globos'); return; }
+    if (inp.p.y) { audioInit(); cambiarMusica(); SFX.ok(); }   // secreto: L1 + R1 juntos abre la prueba de carreras de globos
     if (CARRERAS_PRUEBA && (inp.p.up || inp.p.down)) { this.op = 1 - this.op; SFX.move(); }
     if ((inp.p.a || inp.p.start) && this.t > 0.3) {
       audioInit(); SFX.ok();
@@ -937,6 +938,7 @@ SCENES.avTitulo = {
     if (IMG.fondo_titulo) ctx.drawImage(IMG.fondo_titulo, 0, 0, W, H);
     drawTextCenter('La Marinera Cata 2', 160, 8, '#ffd23f', 2, '#28180f');
     drawText(VERSION, W - textWidth(VERSION) - 3, H - 10, '#ffffff', 1, '#28180f');
+    { const t = 'Y: música ' + (musicaPrendida() ? 'sí' : 'no'); drawText(t, W - textWidth(t) - 3, H - 20, '#ffffff', 1, '#28180f'); }
     try { const f = JSON.parse(localStorage.getItem('mc2_fps_globos') || 'null'); if (f) drawText('Globos: prom ' + f.prom + ' peor ' + f.peor, 4, H - 10, '#ffffff', 1, '#28180f'); } catch (e) {}   // lo que midió la prueba de carreras
     if (!CARRERAS_PRUEBA) { if (Math.floor(this.t * 2) % 2 === 0) { panel(90, 140, 140, 18, 'rgba(40,20,10,0.88)', '#ffd23f'); drawTextCenter('Apretá A para jugar', 160, 145, '#ffd23f'); } }
     else { panel(96, 134, 128, 32, 'rgba(40,20,10,0.88)', '#ffd23f');
