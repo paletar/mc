@@ -13,12 +13,12 @@ const PROBADOR = true;            // muestra abajo qué botones se están apreta
 const PISTAS_GLOBO = {
   puerto: {
     titulo: 'Carrera 1: El puerto suspendido', rival: 'sandia', rivalNombre: 'las Mellizas Sandía', pres: 'pres_puerto',
-    puntos: [[220, 720], [200, 380], [330, 200], [600, 210], [720, 420], [900, 470], [1060, 260], [1270, 300], [1320, 620], [1110, 800], [820, 720], [560, 840], [360, 840]],
+    puntos: [[260, 700], [240, 420], [380, 250], [660, 230], [900, 320], [1150, 270], [1340, 430], [1310, 690], [1080, 830], [760, 780], [480, 860]],
     bordes: [1, 2], aros: [0.06, 0.15, 0.24, 0.4, 0.52, 0.66, 0.78, 0.9], vientos: [0.3, 0.71], vueltas: 2,
   },
 };
 const RIVALES_GLOBO = {
-  sandia:  { img: 'c5_r_sandia',  vmax: 160, hab: 0.86 },
+  sandia:  { img: 'c5_r_sandia',  vmax: 142, hab: 0.74 },
   pescado: { img: 'c5_r_pescado', vmax: 175, hab: 0.90 },
   mamaiz:  { img: 'c5_r_mamaiz',  vmax: 185, hab: 0.92 },
   inflon:  { img: 'c5_r_inflon',  vmax: 200, hab: 0.95 },
@@ -101,6 +101,7 @@ SCENES.globos = {
     this.freno = this.etapa >= 5 ? 300 : 230;
     this.prepararLinea();
     this.decorar();
+    this.prerender();
     this.yo = { s: 0, d: -11, v: 0, vuelta: 0, alt: 0, fuego: 0, fuera: 0, mareo: 0 };
     this.riv = { s: 0, d: 12, v: 0, vuelta: 0, bob: 1.7 };
     this.fase = 'pres'; this.tf = 0; this.cuenta = 3;
@@ -139,6 +140,49 @@ SCENES.globos = {
     if (v > minAd * 0.98) return 2;
     if (minAd < this.vmax && v > minAd * 0.88) return 1;
     return 0;
+  },
+  // la pista quieta (franja, banderines, línea lejana y cosas de la isla) se dibuja UNA vez en una imagen grande;
+  // en cada cuadro solo se copia el pedacito que se ve (así anda fluido en la tele)
+  prerender() {
+    const p = this.pista; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const q of p.S) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); }
+    const M = GLOBO_HW + 200; x0 = Math.floor(x0 - M); y0 = Math.floor(y0 - M); x1 = Math.ceil(x1 + M); y1 = Math.ceil(y1 + M);
+    const c = document.createElement('canvas'); c.width = x1 - x0; c.height = y1 - y0; const g = c.getContext('2d');
+    this.capa = c; this.capaO = [x0, y0];
+    for (const d of this.deco) { const im = IMG[d.img]; if (im) g.drawImage(im, Math.round(d.x - x0 - im.width / 2), Math.round(d.y - y0 - im.height / 2)); }
+    const camino = (D) => { g.beginPath(); for (let i = 0; i <= p.N; i++) { const q = p.S[i % p.N], n = p.nor[i % p.N]; const x = q[0] + n[0] * D - x0, y = q[1] + n[1] * D - y0; if (i) g.lineTo(x, y); else g.moveTo(x, y); } };
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    camino(0); g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = GLOBO_HW * 2; g.stroke();
+    camino(0); g.strokeStyle = 'rgba(255,255,255,0.10)'; g.lineWidth = GLOBO_HW * 1.3; g.stroke();
+    // línea de colores de base
+    camino(0); g.strokeStyle = '#281e3c'; g.lineWidth = 5; g.stroke();
+    const cols = ['#46d36a', '#ffd23f', '#ff4d4d'];
+    for (let col = 0; col < 3; col++) { g.beginPath(); for (let i = 0; i < p.N; i++) if (this.colorLinea[i] === col) { const a = p.S[i], b = p.S[(i + 1) % p.N]; g.moveTo(a[0] - x0, a[1] - y0); g.lineTo(b[0] - x0, b[1] - y0); } g.strokeStyle = cols[col]; g.lineWidth = 3; g.stroke(); }
+    // banderines
+    for (const lado of [-1, 1]) {
+      const D = lado * (GLOBO_HW + 5);
+      camino(D); g.strokeStyle = '#6b4a2e'; g.lineWidth = 1; g.lineCap = 'butt'; g.stroke();
+      for (let col = 0; col < 6; col++) {
+        g.beginPath();
+        for (let i = col * 4; i < p.N - 2; i += 24) {
+          const a = p.S[i], n = p.nor[i], b = p.S[i + 2], nb = p.nor[i + 2];
+          const ax = a[0] + n[0] * D - x0, ay = a[1] + n[1] * D - y0, bx = b[0] + nb[0] * D - x0, by = b[1] + nb[1] * D - y0;
+          g.moveTo(ax, ay); g.lineTo(bx, by); g.lineTo((ax + bx) / 2 + n[0] * lado * 6, (ay + by) / 2 + n[1] * lado * 6); g.closePath();
+        }
+        g.fillStyle = COLORES_FIESTA[col]; g.fill(); g.strokeStyle = '#3c2a3a'; g.stroke();
+      }
+      for (let i = 0; i < p.N; i += 24) { const a = p.S[i], n = p.nor[i]; const x = Math.round(a[0] + n[0] * D - x0), y = Math.round(a[1] + n[1] * D - y0); g.fillStyle = '#8a5a34'; g.fillRect(x - 1, y - 6, 3, 8); g.fillStyle = '#ffd23f'; g.fillRect(x - 1, y - 8, 3, 2); }
+    }
+    // sombra y globitos de los aros, ya dibujados
+    const so = document.createElement('canvas'); so.width = 22; so.height = 8; const sg = so.getContext('2d'); sg.fillStyle = 'rgba(30,60,120,0.3)'; sg.beginPath(); sg.ellipse(11, 4, 10, 3.5, 0, 0, 7); sg.fill(); this.sombra = so;
+    this.globitos = COLORES_FIESTA.concat(['#ffffff']).map(col => { const b = document.createElement('canvas'); b.width = 8; b.height = 8; const bg = b.getContext('2d');
+      bg.fillStyle = '#281e3c'; bg.beginPath(); bg.arc(4, 4, 3.6, 0, 7); bg.fill(); bg.fillStyle = col; bg.beginPath(); bg.arc(4, 4, 2.6, 0, 7); bg.fill(); bg.fillStyle = '#fff'; bg.fillRect(3, 2, 1, 1); return b; });
+  },
+  copiarCapa(cx, cy) {   // copia el pedazo visible de la pista, sin salirse de la imagen grande
+    const c = this.capa; let sx = Math.round(cx - this.capaO[0]), sy = Math.round(cy - this.capaO[1]), dx = 0, dy = 0, w = W, h = H;
+    if (sx < 0) { dx = -sx; w += sx; sx = 0; } if (sy < 0) { dy = -sy; h += sy; sy = 0; }
+    w = Math.min(w, c.width - sx); h = Math.min(h, c.height - sy);
+    if (w > 0 && h > 0) ctx.drawImage(c, sx, sy, w, h, dx, dy, w, h);
   },
   decorar() {   // cosas de la isla asomando por fuera de los banderines
     const p = this.pista; this.deco = [];
@@ -236,14 +280,13 @@ SCENES.globos = {
     if (!(this.def.vientos || []).some(a => { const ds = yo.s - a * p.L; return ds > 0 && ds < 90; })) this.enViento = false;
     // brillitos para juntar
     for (const b of this.brillos) { if (b.tomado) continue; const [x, y] = this.pos(b.s, b.d); if (Math.hypot(x - bx, y - by) < 12) { b.tomado = true; this.juntados++; yo.v += 18; tone(1568, now(), 0.05, 'square', 0.04); tone(2093, now() + 0.05, 0.08, 'square', 0.04); } }
-    if (g && Math.random() < dt * 10) noise(now(), 0.05, 0.02, 400);
   },
   moverRival(dt) {
     const r = this.riv, R = this.rivalDef, p = this.pista;
     let obj = Math.min(R.vmax, this.ideal[this.idx(r.s)] * R.hab + 8);
     const dif = this.progreso(r) - this.progreso(this.yo), meta = this.def.vueltas * p.L, final = this.progreso(r) > meta * 0.8;
     if (this.fase === 'carrera') {
-      if (dif > 140) obj *= final ? 0.95 : 0.8;          // muy adelante: afloja
+      if (dif > 90) obj *= final ? 0.9 : 0.75;            // muy adelante: afloja
       else if (dif < -160) obj *= final ? 1.04 : 1.18;   // muy atrás: se apura
     }
     r.v += Math.sign(obj - r.v) * Math.min(Math.abs(obj - r.v), (obj > r.v ? 55 : 130) * dt);
@@ -287,13 +330,9 @@ SCENES.globos = {
     ctx.drawImage(globoCielo(), 0, 0);
     // nubes de abajo (lejanas, se mueven más lento)
     for (const n of this.nubesBajas) { const img = globoNube(n.sem, Math.round(n.s), 0.75); const x = ((n.x - cx * 0.55) % 1700 + 1700) % 1700 - 300, y = ((n.y - cy * 0.55) % 1100 + 1100) % 1100 - 200; if (x > -img.width && x < W && y > -img.height && y < H) ctx.drawImage(img, x | 0, y | 0); }
-    // cosas de la isla
-    for (const d of this.deco) { const im = IMG[d.img]; if (!im) continue; const x = d.x - cx - im.width / 2, y = d.y - cy - im.height / 2; if (x > -im.width && x < W && y > -im.height && y < H) ctx.drawImage(im, x | 0, y | 0); }
-    // franja suave de la pista
-    this.dibujarFranja(cx, cy);
+    this.copiarCapa(cx, cy);
     this.dibujarLinea(cx, cy);
     this.dibujarVientos(cx, cy);
-    this.dibujarBanderines(cx, cy);
     this.dibujarBrillos(cx, cy);
     this.dibujarAros(cx, cy, false);
     // sombras y globos (de atrás para adelante)
@@ -301,7 +340,7 @@ SCENES.globos = {
     const r = this.riv, [rx, ry] = this.pos(r.s, r.d);
     cosas.push({ x: rx, y: ry, img: IMG[this.rivalDef.img], alt: 8 + Math.sin(T * 2 + r.bob) * 1.5 });
     cosas.push({ x: bx, y: by, img: IMG['c5_bombo' + this.etapa], alt: yo.alt, yo: true });
-    for (const c of cosas) { const sx = c.x - cx + c.alt * 0.5, sy = c.y - cy + 10; ctx.fillStyle = 'rgba(30,60,120,0.28)'; ctx.beginPath(); ctx.ellipse(sx, sy, 10 - c.alt * 0.25, 3.5 - c.alt * 0.08, 0, 0, 7); ctx.fill(); }
+    for (const c of cosas) ctx.drawImage(this.sombra, Math.round(c.x - cx + c.alt * 0.5 - 11), Math.round(c.y - cy + 6));
     cosas.sort((a, b) => a.y - b.y);
     for (const c of cosas) { if (!c.img) continue; const x = c.x - cx - c.img.width / 2, y = c.y - cy - c.img.height + 6 - c.alt;
       const mar = c.yo && this.yo.mareo > 0 ? Math.sin(T * 40) * 2 : 0;
@@ -318,16 +357,16 @@ SCENES.globos = {
     this.dibujarHUD();
   },
   dibujarVientos(cx, cy) {   // corriente de viento: flechitas blancas que se mueven
-    const p = this.pista;
+    const p = this.pista; ctx.beginPath();
     for (const a of this.def.vientos || []) {
       const s0 = a * p.L;
       for (let ds = 0; ds < 90; ds += 15) for (const off of [-14, 0, 14]) {
         const s = s0 + ds + (T * 120) % 15, i = this.idx(s), q = p.S[i], t = p.tan[i], n = p.nor[i];
         const x = q[0] + n[0] * off - cx, y = q[1] + n[1] * off - cy; if (x < -10 || x > W + 10 || y < -10 || y > H + 10) continue;
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2; ctx.beginPath();
-        ctx.moveTo(x - t[0] * 5 + n[0] * 4, y - t[1] * 5 + n[1] * 4); ctx.lineTo(x, y); ctx.lineTo(x - t[0] * 5 - n[0] * 4, y - t[1] * 5 - n[1] * 4); ctx.stroke();
+        ctx.moveTo(x - t[0] * 5 + n[0] * 4, y - t[1] * 5 + n[1] * 4); ctx.lineTo(x, y); ctx.lineTo(x - t[0] * 5 - n[0] * 4, y - t[1] * 5 - n[1] * 4);
       }
     }
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2; ctx.stroke();
   },
   dibujarBrillos(cx, cy) {
     for (const b of this.brillos) { if (b.tomado) continue; const [x0, y0] = this.pos(b.s, b.d); const x = x0 - cx, y = y0 - cy - 6 + Math.sin(T * 4 + b.s) * 2; if (x < -6 || x > W + 6 || y < -6 || y > H + 6) continue;
@@ -340,41 +379,19 @@ SCENES.globos = {
     if (!this.rayas) this.rayas = [];
     while (this.rayas.length < n) this.rayas.push({ x: Math.random() * W, y: Math.random() * H, l: 8 + Math.random() * 14 });
     this.rayas.length = Math.min(this.rayas.length, n);
-    ctx.strokeStyle = this.turbo > 0 ? 'rgba(255,240,180,0.8)' : 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1;
+    ctx.beginPath();
     for (const r of this.rayas) { r.x -= t[0] * v * 0.05 * 3; r.y -= t[1] * v * 0.05 * 3; if (r.x < -20 || r.x > W + 20 || r.y < -20 || r.y > H + 20) { r.x = Math.random() * W; r.y = Math.random() * H; }
-      ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - t[0] * r.l, r.y - t[1] * r.l); ctx.stroke(); }
+      ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - t[0] * r.l, r.y - t[1] * r.l); }
+    ctx.strokeStyle = this.turbo > 0 ? 'rgba(255,240,180,0.8)' : 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1; ctx.stroke();
   },
-  dibujarFranja(cx, cy) {
-    const p = this.pista; ctx.fillStyle = 'rgba(255,255,255,0.10)';
-    for (let i = 0; i < p.N; i += 2) { const q = p.S[i]; const x = q[0] - cx, y = q[1] - cy; if (x < -40 || x > W + 40 || y < -40 || y > H + 40) continue; ctx.beginPath(); ctx.arc(x, y, GLOBO_HW, 0, 7); ctx.fill(); }
-  },
-  dibujarLinea(cx, cy) {
-    const p = this.pista, cols = ['#46d36a', '#ffd23f', '#ff4d4d'];
-    for (const pasada of [0, 1]) for (let i = 0; i < p.N; i++) {
-      const a = p.S[i], b = p.S[(i + 1) % p.N]; const x = a[0] - cx, y = a[1] - cy; if (x < -10 || x > W + 10 || y < -10 || y > H + 10) continue;
-      ctx.strokeStyle = pasada ? cols[this.colorEn(i)] : '#281e3c'; ctx.lineWidth = pasada ? 3 : 5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(b[0] - cx, b[1] - cy); ctx.stroke();
-    }
-  },
-  dibujarBanderines(cx, cy) {
-    const p = this.pista;
-    for (const lado of [-1, 1]) {
-      const D = lado * (GLOBO_HW + 5);
-      ctx.strokeStyle = '#6b4a2e'; ctx.lineWidth = 1;
-      for (let i = 0; i < p.N; i += 2) {
-        const a = p.S[i], n = p.nor[i], b = p.S[(i + 2) % p.N], nb = p.nor[(i + 2) % p.N];
-        const x1 = a[0] + n[0] * D - cx, y1 = a[1] + n[1] * D - cy, x2 = b[0] + nb[0] * D - cx, y2 = b[1] + nb[1] * D - cy;
-        if (x1 < -12 || x1 > W + 12 || y1 < -12 || y1 > H + 12) continue;
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-        if (i % 4 === 0) {
-          const out = lado * 6, tx = (x1 + x2) / 2 + n[0] * out, ty = (y1 + y2) / 2 + n[1] * out;
-          ctx.fillStyle = COLORES_FIESTA[(i / 4) % 6];
-          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(tx, ty); ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = '#3c2a3a'; ctx.stroke(); ctx.strokeStyle = '#6b4a2e';
-        }
-        if (i % 24 === 0) { ctx.fillStyle = '#8a5a34'; ctx.fillRect((x1 - 1) | 0, (y1 - 6) | 0, 3, 8); ctx.fillStyle = '#ffd23f'; ctx.fillRect((x1 - 1) | 0, (y1 - 8) | 0, 3, 2); }
-      }
-    }
+  dibujarLinea(cx, cy) {   // solo el tramo cerca de Bombo cambia de color según cómo viene
+    const p = this.pista, cols = ['#46d36a', '#ffd23f', '#ff4d4d'], yi = this.idx(this.yo.s);
+    const tr = [[], [], []];
+    for (let k = -4; k < 80; k++) { const i = (yi + k + p.N) % p.N; tr[this.colorEn(i)].push(i); }
+    ctx.lineCap = 'butt';
+    for (let col = 0; col < 3; col++) { if (!tr[col].length) continue; ctx.beginPath();
+      for (const i of tr[col]) { const a = p.S[i], b = p.S[(i + 1) % p.N]; ctx.moveTo(a[0] - cx, a[1] - cy); ctx.lineTo(b[0] - cx, b[1] - cy); }
+      ctx.strokeStyle = cols[col]; ctx.lineWidth = 3; ctx.stroke(); }
   },
   dibujarAros(cx, cy, delante) {   // aro de globitos cruzando la pista; mitad de atrás y mitad de adelante
     const p = this.pista;
@@ -385,9 +402,7 @@ SCENES.globos = {
         const ang = k / 14 * Math.PI * 2, sen = Math.sin(ang), cos = Math.cos(ang);
         if ((sen > 0) !== delante) continue;
         const ox = nr[0] * cos * 15, oy = nr[1] * cos * 15 - sen * 7 - 8;
-        ctx.fillStyle = '#281e3c'; ctx.beginPath(); ctx.arc(x + ox, y + oy, 3.4, 0, 7); ctx.fill();
-        ctx.fillStyle = usado ? '#ffffff' : COLORES_FIESTA[k % 6]; ctx.beginPath(); ctx.arc(x + ox, y + oy, 2.5, 0, 7); ctx.fill();
-        ctx.fillStyle = '#ffffff'; ctx.fillRect((x + ox - 1) | 0, (y + oy - 2) | 0, 1, 1);
+        ctx.drawImage(this.globitos[usado ? 6 : k % 6], Math.round(x + ox - 4), Math.round(y + oy - 4));
       }
     });
   },
