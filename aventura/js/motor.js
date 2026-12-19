@@ -301,33 +301,82 @@ const SONGS = {
     mel: ['E5:2 G5:2 C5:4', 'D5:2 E5:2 G4:4', 'A4:2 C5:2 E5:2 D5:2', 'C5:8', 'E5:2 D5:2 C5:2 A4:2', 'G4:2 A4:2 C5:4', 'D5:2 E5:2 F5:2 D5:2', 'C5:8'],
     ch: [['C3','G3'],['G2','D3'],['A2','E3'],['C3','G3'],['A2','E3'],['F2','C3'],['G2','D3'],['C3','G3']], drums: false }
 };
-let song = null, nextBar = 0, barIdx = 0;
+// ---- Melodías clásicas de dominio público, en versiones propias y sencillas ----
+Object.assign(SONGS, {
+  // Grieg, "La mañana" (Peer Gynt, 1875): para el título y el barco
+  titulo: { e: 0.2, bar: 6, lead: 'triangle', vol: 0.12, vals: true,
+    mel: ['B5:1 G#5:1 F#5:1 E5:1 F#5:1 G#5:1', 'B5:1 G#5:1 F#5:1 E5:1 F#5:0.5 G#5:0.5 F#5:0.5 G#5:0.5', 'B5:1 G#5:1 B5:1 C#6:1 G#5:1 C#6:1', 'B5:1 G#5:1 F#5:1 E5:3',
+          'B4:1 G#4:1 F#4:1 E4:1 F#4:1 G#4:1', 'B4:1 G#4:1 F#4:1 E4:1 F#4:0.5 G#4:0.5 F#4:0.5 G#4:0.5', 'B4:1 G#4:1 B4:1 C#5:1 G#4:1 C#5:1', 'B4:2 F#4:2 E4:2'],
+    ch: [['E2', 'G#3', 'B3'], ['E2', 'G#3', 'B3'], ['A2', 'C#4', 'E4'], ['E2', 'G#3', 'B3'], ['E2', 'G#3', 'B3'], ['E2', 'G#3', 'B3'], ['A2', 'C#4', 'E4'], ['B2', 'D#4', 'F#4']] },
+  // Satie, "Gymnopédie nº 1" (1888): charlas y momentos tranquilos
+  historieta: { e: 0.32, bar: 6, lead: 'sine', vol: 0.13, vals: true, respiro: false,
+    mel: ['R:2 F#5:2 A5:2', 'G5:2 F#5:2 C#5:2', 'B4:2 C#5:2 D5:2', 'A4:6', 'F#4:6', 'R:6', 'R:2 F#5:2 A5:2', 'G5:2 F#5:2 C#5:2', 'B4:2 C#5:2 D5:2', 'A4:6', 'C#5:6', 'F#5:6', 'E5:6', 'R:6'],
+    ch: [['G2', 'B3', 'D4'], ['D2', 'F#3', 'A3']] },
+  // Strauss, "El Danubio azul" (1866): la Isla de los Globos
+  globos: { e: 0.16, bar: 6, lead: 'triangle', vol: 0.12, vals: true,
+    mel: ['D4:2 D4:2 F#4:2', 'A4:4 R:2', 'A5:2 A5:2 R:2', 'F#5:2 F#5:2 R:2', 'D4:2 D4:2 F#4:2', 'A4:4 R:2', 'A5:2 A5:2 R:2', 'G5:2 G5:2 R:2',
+          'C#4:2 C#4:2 E4:2', 'B4:4 R:2', 'B5:2 B5:2 R:2', 'G5:2 G5:2 R:2', 'C#4:2 C#4:2 E4:2', 'B4:4 R:2', 'B5:2 B5:2 R:2', 'F#5:2 F#5:2 R:2'],
+    ch: [['D2', 'F#3', 'A3'], ['D2', 'F#3', 'A3'], ['D2', 'F#3', 'A3'], ['D2', 'F#3', 'A3'], ['D2', 'F#3', 'A3'], ['D2', 'F#3', 'A3'], ['A2', 'C#4', 'G3'], ['A2', 'C#4', 'G3'],
+         ['A2', 'C#4', 'G3'], ['A2', 'C#4', 'G3'], ['A2', 'C#4', 'G3'], ['A2', 'C#4', 'G3'], ['A2', 'C#4', 'G3'], ['A2', 'C#4', 'G3'], ['D2', 'F#3', 'A3'], ['D2', 'F#3', 'A3']] },
+  // Offenbach, "Can-can" (1858): festejos
+  fiesta: { e: 0.13, lead: 'square', vol: 0.06, drums: true,
+    mel: ['C5:2 C5:1 D5:1 F5:1 E5:1 D5:1 G5:1', 'G5:1 G5:1 G5:2 A5:1 E5:1 F5:1 D5:1', 'D5:1 D5:1 D5:2 F5:1 E5:1 D5:1 C5:1', 'C6:1 B5:1 A5:1 G5:1 F5:1 E5:1 D5:1 C5:1'],
+    ch: [['C3', 'G3'], ['G2', 'D3'], ['G2', 'D3'], ['C3', 'G3']] },
+  // Mozart, "Pequeña serenata nocturna" (1787): la Isla Musical
+  musical: { e: 0.15, lead: 'triangle', vol: 0.12,
+    mel: ['G5:2 R:1 D5:1 G5:2 R:1 D5:1', 'G5:1 D5:1 G5:1 B5:1 D6:4', 'C6:2 R:1 A5:1 C6:2 R:1 A5:1', 'C6:1 A5:1 F#5:1 A5:1 D5:4',
+          'G5:1 G5:1 B5:1 A5:1 G5:1 G5:1 F#5:1 F#5:1', 'A5:1 C6:1 F#5:1 A5:1 G5:2 G5:2', 'B5:1 B5:1 D6:1 C6:1 B5:1 B5:1 A5:1 A5:1', 'A5:1 C6:1 F#5:1 A5:1 G5:4'],
+    ch: [['G2', 'D3'], ['G2', 'D3'], ['D3', 'A3'], ['D3', 'A3'], ['G2', 'D3'], ['D3', 'A3'], ['G2', 'D3'], ['D3', 'A3']] },
+  // Beethoven, "Para Elisa" (1810): la Isla de Cristal
+  cristal: { e: 0.11, bar: 6, lead: 'triangle', vol: 0.12, respiro: true,
+    mel: ['E5:1 D#5:1 E5:1 D#5:1 E5:1 B4:1', 'D5:1 C5:1 A4:3 C4:1', 'E4:1 A4:1 B4:3 E4:1', 'G#4:1 B4:1 C5:3 E4:1',
+          'E5:1 D#5:1 E5:1 D#5:1 E5:1 B4:1', 'D5:1 C5:1 A4:3 C4:1', 'E4:1 A4:1 B4:3 E4:1', 'C5:1 B4:1 A4:4'],
+    ch: [['A2', 'E3'], ['A2', 'E3'], ['E2', 'B2'], ['A2', 'E3'], ['A2', 'E3'], ['A2', 'E3'], ['E2', 'B2'], ['A2', 'E3']] },
+  // Rossini, final de "Guillermo Tell" (1829): carreras y momentos de acción
+  jefe: { e: 0.12, lead: 'square', vol: 0.06, drums: true,
+    mel: ['E5:0.5 E5:0.5 E5:1 E5:0.5 E5:0.5 E5:1 E5:0.5 E5:0.5 A5:1 B5:1 C#6:1', 'E5:0.5 E5:0.5 E5:1 E5:0.5 E5:0.5 E5:1 C#6:1 A5:1 C#6:1 E6:1',
+          'E5:0.5 E5:0.5 E5:1 E5:0.5 E5:0.5 E5:1 E5:0.5 E5:0.5 A5:1 B5:1 C#6:1', 'E5:0.5 E5:0.5 E5:1 C#6:1 B5:1 G#5:1 E5:1 R:2'],
+    ch: [['A2', 'E3'], ['A2', 'E3'], ['A2', 'E3'], ['E2', 'B2']] },
+  // Grieg, "En la gruta del rey de la montaña" (1875): la Isla de los Dinosaurios y las persecuciones
+  dinos: { e: 0.17, lead: 'triangle', vol: 0.12, corto: true,
+    mel: ['B4:1 C#5:1 D5:1 E5:1 F#5:1 D5:1 F#5:2', 'F5:1 C#5:1 F5:2 E5:1 C5:1 E5:2', 'B4:1 C#5:1 D5:1 E5:1 F#5:1 D5:1 F#5:1 B5:1', 'A5:1 F#5:1 D5:1 F#5:1 A5:4',
+          'F#5:1 G#5:1 A#5:1 B5:1 C#6:1 A#5:1 C#6:2', 'D6:1 A#5:1 D6:2 C#6:1 A#5:1 C#6:2', 'F#5:1 G#5:1 A#5:1 B5:1 C#6:1 A#5:1 C#6:1 F#6:1', 'E6:1 C#6:1 A#5:1 C#6:1 E6:4'],
+    ch: [['B2', 'F#3'], ['B2', 'F#3'], ['B2', 'F#3'], ['B2', 'F#3'], ['F#2', 'C#3'], ['F#2', 'C#3'], ['F#2', 'C#3'], ['F#2', 'C#3']] },
+});
+let song = null, nextBar = 0, barIdx = 0, pausaMusica = 0;
 function playSong(name) {
   window.tempoMul = 1;
   audioInit();
   if (!AC) return;
   if (song === SONGS[name]) return;
-  song = SONGS[name] || null; barIdx = 0; nextBar = AC.currentTime + 0.08;
+  song = SONGS[name] || null; barIdx = 0; pausaMusica = 0; nextBar = AC.currentTime + 0.08;
 }
 function stopSong() { song = null; }
 function scheduleMusic() {
   if (!AC || !song) return;
   while (nextBar < AC.currentTime + 0.5) {
-    const t0 = nextBar, E = song.e / (window.tempoMul || 1);
+    const t0 = nextBar, E = song.e / (window.tempoMul || 1), bar = song.bar || 8;
+    // después de cada vuelta completa, un respiro de 2 compases solo con el bajo, para que no canse
+    const respiro = song.respiro !== false && pausaMusica > 0;
     let t = t0;
-    for (const tok of song.mel[barIdx].split(' ')) {
+    if (!respiro) for (const tok of song.mel[barIdx].split(' ')) {
       const [n, l] = tok.split(':'); const d = (+l) * E;
-      tone(NOTE(n), t, d * 0.9, song.lead, song.vol, musicGain);
-      if (song.lead === 'square') tone(NOTE(n) * 1.004, t, d * 0.9, 'square', song.vol * 0.35, musicGain);
+      if (n !== 'R') {
+        if (song.lead === 'square') { tone(NOTE(n), t, d * 0.9, 'triangle', song.vol * 1.7, musicGain); tone(NOTE(n) * 1.003, t, d * 0.85, 'square', song.vol * 0.22, musicGain); }
+        else tone(NOTE(n), t, d * (song.corto ? 0.6 : 0.9), song.lead, song.vol, musicGain);
+      }
       t += d;
     }
-    const [r, f] = song.ch[barIdx];
-    [r, f, r, f].forEach((n, i) => tone(NOTE(n), t0 + i * 2 * E, 2 * E * 0.85, 'triangle', 0.17, musicGain));
-    if (song.drums) for (let i = 0; i < 8; i++) {
-      if (i % 4 === 0) noise(t0 + i * E, 0.12, 0.09, 200, musicGain);
-      else if (i % 2 === 1) noise(t0 + i * E, 0.03, 0.045, 6000, musicGain);
+    const ch = song.ch[barIdx % song.ch.length], r = ch[0], f = ch[1], v = respiro ? 0.08 : 0.14;
+    if (song.vals) { tone(NOTE(r), t0, 2 * E * 0.9, 'triangle', v, musicGain); for (const k of [2, 4]) for (const nn of ch.slice(1)) tone(NOTE(nn), t0 + k * E, 2 * E * 0.7, 'triangle', v * 0.55, musicGain); }
+    else for (let i = 0; i < bar / 2; i++) tone(NOTE(i % 2 ? f : r), t0 + i * 2 * E, 2 * E * 0.85, 'triangle', v, musicGain);
+    if (song.drums && !respiro) for (let i = 0; i < bar; i++) {
+      if (i % 4 === 0) noise(t0 + i * E, 0.1, 0.06, 200, musicGain);
+      else if (i % 2 === 1) noise(t0 + i * E, 0.025, 0.018, 6000, musicGain);
     }
-    nextBar = t0 + 8 * E; barIdx = (barIdx + 1) % song.mel.length;
+    nextBar = t0 + bar * E;
+    if (respiro) pausaMusica--;
+    else { barIdx = (barIdx + 1) % song.mel.length; if (barIdx === 0) pausaMusica = 2; }
   }
 }
 

@@ -15,26 +15,50 @@ const PROBADOR = true;            // muestra abajo qué botones se están apreta
 // Las pistas: puntos por donde pasa la curva (se cierra sola) y qué cosas asoman por los bordes
 const PISTAS_GLOBO = {
   puerto: {
-    titulo: 'Carrera 1: El puerto suspendido', rival: 'sandia', rivalNombre: 'las Mellizas Sandía', pres: 'pres_puerto',
+    titulo: 'Carrera 1: El puerto suspendido', rivales: ['sandia'], rivalNombre: 'las Mellizas Sandía', ganaA: 'la Sandía', pres: 'pres_puerto', etapa: 1, clasifica: 1,
     puntos: [[260, 700], [240, 420], [380, 250], [660, 230], [900, 320], [1150, 270], [1340, 430], [1310, 690], [1080, 830], [760, 780], [480, 860]],
     bordes: [1, 2], aros: [0.06, 0.15, 0.24, 0.4, 0.52, 0.66, 0.78, 0.9], vientos: [0.3, 0.71], vueltas: 2,
   },
+  jardines: {
+    titulo: 'Carrera 2: Los jardines flotantes', rivales: ['pescado'], rivalNombre: 'Pescado Rabioso', ganaA: 'Pescado Rabioso', pres: 'pres_jardines', etapa: 2, clasifica: 1,
+    puntos: [[250, 650], [220, 380], [400, 220], [600, 330], [780, 200], [1000, 240], [1080, 450], [900, 570], [1100, 700], [1330, 620], [1390, 850], [1100, 970], [760, 880], [520, 990], [300, 900]],
+    bordes: [3, 4, 5], aros: [0.05, 0.13, 0.27, 0.36, 0.5, 0.61, 0.74, 0.86, 0.95], vientos: [0.2, 0.55, 0.8], vueltas: 2,
+  },
+  cometas: {
+    titulo: 'Carrera 3: El barrio de las cometas', rivales: ['mamaiz'], rivalNombre: 'Mamá Iz', ganaA: 'Mamá Iz', pres: 'pres_cometas', etapa: 3, clasifica: 1,
+    puntos: [[300, 800], [200, 520], [330, 280], [620, 200], [820, 380], [1000, 180], [1300, 260], [1350, 520], [1150, 640], [1350, 820], [1050, 980], [700, 860], [480, 960]],
+    bordes: [6, 7], aros: [0.08, 0.22, 0.33, 0.45, 0.6, 0.72, 0.88], vientos: [0.4, 0.92], vueltas: 2,
+    cruzados: [{ a: 0.14, largo: 150, lado: 1 }, { a: 0.5, largo: 150, lado: -1 }, { a: 0.78, largo: 130, lado: 1 }],
+  },
+  torre: {
+    titulo: 'Carrera 4: La torre de los amarres', rivales: ['sandia', 'pescado', 'mamaiz'], rivalNombre: 'las tres juntas', ganaA: 'todas', pres: 'pres_torre', etapa: 4, clasifica: 2,
+    puntos: [[300, 700], [250, 400], [450, 200], [700, 330], [950, 200], [1150, 380], [1000, 560], [1180, 760], [950, 920], [700, 780], [450, 920]],
+    bordes: [8, 9], aros: [0.07, 0.18, 0.3, 0.42, 0.55, 0.66, 0.79, 0.9], vientos: [0.25, 0.6], vueltas: 2,
+  },
+  nubes: {
+    titulo: 'Final: Entre las nubes', rivales: ['inflon'], rivalNombre: 'Inflón', ganaA: 'Inflón', pres: 'pres_nubes', etapa: 5, clasifica: 1, cielo: 'atardecer', rafagas: true,
+    puntos: [[250, 750], [200, 450], [350, 200], [700, 150], [1000, 250], [1250, 180], [1450, 400], [1300, 650], [1500, 850], [1250, 1000], [900, 900], [600, 1000], [400, 950]],
+    bordes: [10, 11, 12], aros: [0.05, 0.12, 0.2, 0.31, 0.43, 0.52, 0.63, 0.74, 0.85, 0.94], vientos: [0.27, 0.68], vueltas: 2,
+  },
 };
+const ORDEN_GLOBO = ['puerto', 'jardines', 'cometas', 'torre', 'nubes'];
 const RIVALES_GLOBO = {
   sandia:  { img: 'c5_r_sandia',  vmax: 165, hab: 0.84 },
   pescado: { img: 'c5_r_pescado', vmax: 175, hab: 0.90 },
   mamaiz:  { img: 'c5_r_mamaiz',  vmax: 185, hab: 0.92 },
-  inflon:  { img: 'c5_r_inflon',  vmax: 200, hab: 0.95 },
+  inflon:  { img: 'c5_r_inflon',  vmax: 200, hab: 0.9 },
 };
 
 // ---------- Dibujos que se hacen una sola vez ----------
 const GLOBO_CACHE = {};
-function globoCielo() {
-  if (GLOBO_CACHE.cielo) return GLOBO_CACHE.cielo;
+function globoCielo(tipo) {
+  const k = 'cielo_' + (tipo || 'dia'); if (GLOBO_CACHE[k]) return GLOBO_CACHE[k];
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#4fb4f5'); g.addColorStop(1, '#a6e0ff');
+  const g = x.createLinearGradient(0, 0, 0, H);
+  if (tipo === 'atardecer') { g.addColorStop(0, '#e98a5e'); g.addColorStop(0.55, '#f6b27a'); g.addColorStop(1, '#ffdcae'); }
+  else { g.addColorStop(0, '#4fb4f5'); g.addColorStop(1, '#a6e0ff'); }
   x.fillStyle = g; x.fillRect(0, 0, W, H);
-  return (GLOBO_CACHE.cielo = c);
+  return (GLOBO_CACHE[k] = c);
 }
 function globoNube(semilla, s, alfa) {   // una nube redonda de pixeles, con sombra celeste abajo
   const key = semilla + '_' + s + '_' + alfa;
@@ -93,10 +117,9 @@ SCENES.globos = {
   enter(arg) {
     arg = arg || {};
     this.def = PISTAS_GLOBO[arg.pista || 'puerto'];
-    this.etapa = arg.etapa || 1;           // qué tan mejorado está Bombo (1 a 5)
+    this.pistaId = arg.pista || 'puerto';
+    this.etapa = arg.etapa || this.def.etapa || 1;   // qué tan mejorado está Bombo (1 a 5)
     this.pista = armarPistaGlobo(this.def);
-    const R = RIVALES_GLOBO[this.def.rival];
-    this.rivalDef = R;
     // lo que puede Bombo según sus mejoras
     this.vmax = 175 + (this.etapa >= 3 ? 15 : 0) + (this.etapa >= 5 ? 10 : 0);
     this.acel = this.etapa >= 2 ? 150 : 115;
@@ -108,7 +131,10 @@ SCENES.globos = {
     { const [x, y] = this.pos(0, -11), t = this.pista.tan[0];
       this.yo = { s: 0, d: -11, i: 0, v: 0, x, y, vx: 0, vy: 0, a: Math.atan2(t[1], t[0]), vl: 0, vuelta: 0, alt: 0, fuego: 0 };
       this.camA = this.yo.a; }
-    this.riv = { s: 0, d: 12, v: 0, vuelta: 0, bob: 1.7 };
+    const lados = [12, -14, 3];
+    this.rivs = this.def.rivales.map((id, k) => ({ id, R: RIVALES_GLOBO[id], s: -k * 14, d: lados[k], v: 0, vuelta: 0, bob: 1.7 + k }));
+    this.rivs.forEach(r => { if (r.s < 0) { r.s += this.pista.L; r.vuelta = -1; } });
+    this.rafaga = { t: 6, fase: 0, lado: 1 };
     this.fase = 'pres'; this.tf = 0; this.cuenta = 3;
     this.parts = []; this.cartel = null; this.turbo = 0; this.menu = null; this.repetir = 0;
     this.arosPasados = new Set(); this.cadena = 0; this.juntados = 0; this.sacudir = 0;
@@ -219,7 +245,7 @@ SCENES.globos = {
     }
     if (this.fase === 'carrera') { this.mover(dt); this.moverRival(dt); this.revisarFin(); }
     if (this.fase === 'fin') { this.mover(dt, true); this.moverRival(dt);
-      if (this.tf > 2.5 && (inp.p.a || inp.p.start)) { SFX.ok(); this.menu = { op: 0, ops: this.gano ? ['Correr otra vez', 'Salir'] : ['Intentar de nuevo', 'Salir'] }; } }
+      if (this.tf > 2.5 && (inp.p.a || inp.p.start)) { SFX.ok(); const sig = ORDEN_GLOBO[ORDEN_GLOBO.indexOf(this.pistaId) + 1]; this.menu = { op: 0, ops: this.gano ? (sig ? ['Siguiente carrera', 'Correr otra vez', 'Salir'] : ['Correr otra vez', 'Salir']) : ['Intentar de nuevo', 'Salir'] }; } }
     this.actualizarNubes(dt);
     if (this.cartel && (this.cartel.t -= dt) <= 0) this.cartel = null;
   },
@@ -239,8 +265,9 @@ SCENES.globos = {
     if (inp.p.a) {
       const o = m.ops[m.op]; SFX.ok(); this.menu = null;
       if (o === 'Seguir') return;
-      if (o === 'Salir') { go('avTitulo'); return; }
-      this.enter({ pista: Object.keys(PISTAS_GLOBO).find(k => PISTAS_GLOBO[k] === this.def), etapa: this.etapa }); this.fase = 'cuenta'; this.tf = 0;
+      if (o === 'Salir') { go('globosMenu'); return; }
+      if (o === 'Siguiente carrera') { const sig = ORDEN_GLOBO[ORDEN_GLOBO.indexOf(this.pistaId) + 1]; go('globos', { pista: sig }); return; }
+      this.enter({ pista: this.pistaId, etapa: this.etapa }); this.fase = 'cuenta'; this.tf = 0;
     }
   },
   gas() { return inp.gas || inp.a; },
@@ -262,7 +289,7 @@ SCENES.globos = {
     vf = Math.max(15, vf);
     // agarre: el aire saca de a poco el movimiento de costado; lo que no alcanza a sacar es el derrape
     const quita = this.agarre * dt; vl = Math.sign(vl) * Math.max(0, Math.abs(vl) - quita);
-    vf -= Math.abs(vl) * 2.2 * dt;    // derrapar cuesta un poco de velocidad
+    vf -= Math.abs(vl) * 4 * dt;    // derrapar cuesta un poco de velocidad
     yo.vl = vl;
     yo.vx = ca * vf - sa * vl; yo.vy = sa * vf + ca * vl;
     if (this.turbo > 0) this.turbo -= dt;
@@ -306,6 +333,16 @@ SCENES.globos = {
     let enV = false;
     (this.def.vientos || []).forEach(a => { const ds = yo.s - a * p.L; if (ds > 0 && ds < 90) { enV = true; const t = p.tan[bi]; yo.vx += t[0] * 160 * dt; yo.vy += t[1] * 160 * dt; } });
     if (enV && !this.enViento) tone(300, now(), 0.5, 'sawtooth', 0.03, null, 900);
+    // vientos cruzados (barrio de las cometas): empujan de costado; los banderines muestran para dónde
+    yo.cruzado = 0;
+    for (const c of this.def.cruzados || []) { const ds = yo.s - c.a * p.L; if (ds > 0 && ds < c.largo) { const n2 = p.nor[bi]; yo.vx += n2[0] * c.lado * 95 * dt; yo.vy += n2[1] * c.lado * 95 * dt; yo.cruzado = c.lado; } }
+    // ráfagas de Inflón (final): avisa y después sopla de costado y para atrás
+    if (this.def.rafagas && !solo && this.fase === 'carrera') {
+      const rf = this.rafaga; rf.t -= dt;
+      if (rf.fase === 0 && rf.t <= 0) { rf.fase = 1; rf.t = 1.1; rf.lado = Math.random() < 0.5 ? -1 : 1; this.cartel = { txt: '¡Cuidado! Inflón va a soplar', t: 1.1 }; tone(220, now(), 0.4, 'triangle', 0.05, null, 330); }
+      else if (rf.fase === 1 && rf.t <= 0) { rf.fase = 2; rf.t = 1.3; noise(now(), 1.2, 0.08, 300); }
+      else if (rf.fase === 2) { const n2 = p.nor[bi], t2 = p.tan[bi]; yo.vx += (n2[0] * rf.lado * 150 - t2[0] * 70) * dt; yo.vy += (n2[1] * rf.lado * 150 - t2[1] * 70) * dt; if (rf.t <= 0) { rf.fase = 0; rf.t = 5 + Math.random() * 3; } }
+    }
     this.enViento = enV;
     // brillitos para juntar
     for (const b of this.brillos) { if (b.tomado) continue; const [x, y] = this.pos(b.s, b.d); if (Math.abs(x - bx) < 12 && Math.abs(y - by) < 12) { b.tomado = true; this.juntados++; tone(1568, now(), 0.05, 'square', 0.04); tone(2093, now() + 0.05, 0.08, 'square', 0.04); } }
@@ -328,21 +365,26 @@ SCENES.globos = {
   },
   apagarSonido() { const s = this.snd; if (s) { try { s.fuego.src.stop(); s.aire.src.stop(); } catch (e) {} } this.snd = null; },
   moverRival(dt) {
-    const r = this.riv, R = this.rivalDef, p = this.pista;
-    let obj = Math.min(R.vmax, this.ideal[this.idx(r.s)] * R.hab + 8);
-    const dif = this.progreso(r) - this.progreso(this.yo), meta = this.def.vueltas * p.L, final = this.progreso(r) > meta * 0.8;
-    if (this.fase === 'carrera') {
-      if (dif > 90) obj *= final ? 0.9 : 0.75;            // muy adelante: afloja
-      else if (dif < -160) obj *= final ? 1.04 : 1.18;   // muy atrás: se apura
+    const p = this.pista, meta = this.def.vueltas * p.L;
+    for (const r of this.rivs) {
+      const R = r.R; let obj = Math.min(R.vmax, this.ideal[this.idx(r.s)] * R.hab + 8);
+      const dif = this.progreso(r) - this.progreso(this.yo), final = this.progreso(r) > meta * 0.8;
+      if (this.fase === 'carrera') {
+        if (dif > 90) obj *= final ? 0.9 : 0.75;            // muy adelante: afloja
+        else if (dif < -160) obj *= final ? 1.04 : 1.18;   // muy atrás: se apura
+      }
+      r.v += Math.sign(obj - r.v) * Math.min(Math.abs(obj - r.v), (obj > r.v ? 55 : 130) * dt);
+      r.s += r.v * dt; if (r.s >= p.L) { r.s -= p.L; r.vuelta++; }
     }
-    r.v += Math.sign(obj - r.v) * Math.min(Math.abs(obj - r.v), (obj > r.v ? 55 : 130) * dt);
-    r.s += r.v * dt; if (r.s >= p.L) { r.s -= p.L; r.vuelta++; }
   },
+  puesto() { const py = this.progreso(this.yo); return 1 + this.rivs.filter(r => this.progreso(r) > py).length; },
   progreso(o) { return o.vuelta * this.pista.L + o.s; },
   revisarFin() {
-    const meta = this.def.vueltas * this.pista.L;
-    if (this.progreso(this.yo) >= meta || this.progreso(this.riv) >= meta) {
-      this.gano = this.progreso(this.yo) >= this.progreso(this.riv);
+    const meta = this.def.vueltas * this.pista.L, llegados = this.rivs.filter(r => this.progreso(r) >= meta).length;
+    const termine = this.progreso(this.yo) >= meta, perdido = llegados >= this.def.clasifica;
+    if (termine || perdido) {
+      this.lugar = termine ? llegados + 1 : this.rivs.length + 1;
+      this.gano = termine && this.lugar <= this.def.clasifica;
       this.fase = 'fin'; this.tf = 0;
       if (this.fpsCant) { this.fpsProm = Math.round(this.fpsSum / this.fpsCant); try { localStorage.setItem('mc2_fps_globos', JSON.stringify({ prom: this.fpsProm, peor: this.fpsMin, cuando: new Date().toLocaleString() })); } catch (e) {} }
       if (this.gano) { SFX.victoria(); const x = this.yo.x, y = this.yo.y; for (let j = 0; j < 40; j++) this.parts.push({ tipo: 'brillo', x, y, vx: (Math.random() - 0.5) * 160, vy: (Math.random() - 0.5) * 160, t: 0, vida: 1.4, c: COLORES_FIESTA[j % 6] }); }
@@ -382,7 +424,7 @@ SCENES.globos = {
     this.camC = Math.cos(th); this.camS = Math.sin(th);
     this.camL = [yo.x + Math.cos(this.camA) * 40 + sh, yo.y + Math.sin(this.camA) * 40 + sh];
     this.camO = [W / 2, H * 0.5]; this.camR = Math.hypot(GVW, GVH) / 2 + 10;
-    ctx.drawImage(globoCielo(), 0, 0);
+    ctx.drawImage(globoCielo(this.def.cielo), 0, 0);
     // mundo girado
     ctx.save(); ctx.translate(this.camO[0], this.camO[1]); ctx.scale(GLOBO_ZOOM, GLOBO_ZOOM); ctx.rotate(th); ctx.translate(-this.camL[0], -this.camL[1]);
     ctx.imageSmoothingEnabled = true;
@@ -390,12 +432,13 @@ SCENES.globos = {
     this.copiarCapa();
     this.dibujarLinea(0, 0);
     this.dibujarVientos(0, 0);
+    this.dibujarCruzados();
     this.dibujarBrillos(0, 0);
     ctx.restore(); ctx.imageSmoothingEnabled = false;
     // sombras, aros y globos, derechos en la pantalla
     this.dibujarAros(false);
-    const r = this.riv, [rx, ry] = this.pos(r.s, r.d);
-    const cosas = [{ x: rx, y: ry, img: IMG[this.rivalDef.img], alt: 8 + Math.sin(T * 2 + r.bob) * 1.5 }, { x: yo.x, y: yo.y, img: IMG['c5_bombo' + this.etapa], alt: yo.alt, yo: true }];
+    const cosas = [{ x: yo.x, y: yo.y, img: IMG['c5_bombo' + this.etapa], alt: yo.alt, yo: true }];
+    for (const r of this.rivs) { const [rx, ry] = this.pos(r.s, r.d); if (this.ve(rx, ry, 30)) cosas.push({ x: rx, y: ry, img: IMG[r.R.img], alt: 8 + Math.sin(T * 2 + r.bob) * 1.5, inflon: r.id === 'inflon' }); }
     for (const c of cosas) { c.s = this.scr(c.x, c.y); ctx.drawImage(this.sombra, Math.round(c.s[0] + c.alt * 0.4 - 11), Math.round(c.s[1] + 4)); }
     cosas.sort((a, b) => a.s[1] - b.s[1]);
     for (const c of cosas) { if (!c.img) continue;
@@ -413,6 +456,7 @@ SCENES.globos = {
     for (const n of this.nubesAltas) { const img = globoNube(n.sem, Math.round(n.s), 0.8); if (this.ve(n.x, n.y, img.width)) ctx.drawImage(img, n.x - img.width / 2, n.y - img.height / 2); }
     ctx.restore();
     this.dibujarVelocidad();
+    if (this.rafaga && this.rafaga.fase === 2) { ctx.beginPath(); for (let k = 0; k < 14; k++) { const y = (k * 37 + T * 400) % H, x = ((k * 71 + T * 900 * this.rafaga.lado) % (W + 60) + W + 60) % (W + 60) - 30; ctx.moveTo(x, y); ctx.lineTo(x - 26 * this.rafaga.lado, y); } ctx.strokeStyle = 'rgba(220,240,255,0.85)'; ctx.lineWidth = 2; ctx.stroke(); }
     this.dibujarHUD();
   },
   dibujarVientos(cx, cy) {   // corriente de viento: flechitas blancas que se mueven
@@ -426,6 +470,16 @@ SCENES.globos = {
       }
     }
     ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2; ctx.stroke();
+  },
+  dibujarCruzados() {   // flechitas que cruzan la pista: el viento empuja para ese lado
+    const p = this.pista; if (!this.def.cruzados) return; ctx.beginPath();
+    for (const c of this.def.cruzados) for (let ds = 10; ds < c.largo; ds += 30) {
+      const i = this.idx(c.a * p.L + ds), q = p.S[i], n = p.nor[i], t = p.tan[i]; if (!this.ve(q[0], q[1], 40)) continue;
+      const m = ((T * 50) % 40) - 20;
+      for (const off of [-8, 8]) { const x = q[0] + n[0] * (c.lado * m) + t[0] * off, y = q[1] + n[1] * (c.lado * m) + t[1] * off;
+        ctx.moveTo(x - n[0] * c.lado * 5 + t[0] * 4, y - n[1] * c.lado * 5 + t[1] * 4); ctx.lineTo(x, y); ctx.lineTo(x - n[0] * c.lado * 5 - t[0] * 4, y - n[1] * c.lado * 5 - t[1] * 4); }
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2; ctx.stroke();
   },
   dibujarBrillos(cx, cy) {
     for (const b of this.brillos) { if (b.tomado) continue; const [x, y] = this.pos(b.s, b.d); if (!this.ve(x, y, 6)) continue;
@@ -475,16 +529,16 @@ SCENES.globos = {
     }
   },
   dibujarHUD() {
-    const yo = this.yo, r = this.riv;
+    const yo = this.yo;
     const vuelta = Math.min(this.def.vueltas, yo.vuelta + 1);
     panel(4, 4, 86, 16, 'rgba(20,40,90,0.8)', '#ffd23f'); drawText('Vuelta ' + vuelta + '/' + this.def.vueltas, 9, 8, '#ffffff');
-    const pri = this.progreso(yo) >= this.progreso(r);
-    panel(W - 46, 4, 42, 16, 'rgba(20,40,90,0.8)', pri ? '#46d36a' : '#ff6b6b'); drawText(pri ? '1ro' : '2do', W - 37, 8, pri ? '#9dffb0' : '#ffb0b0');
+    const pu = this.puesto(), ok = pu <= this.def.clasifica, txtP = ['1ro', '2do', '3ro', '4to'][pu - 1];
+    panel(W - 46, 4, 42, 16, 'rgba(20,40,90,0.8)', ok ? '#46d36a' : '#ff6b6b'); drawText(txtP, W - 37, 8, ok ? '#9dffb0' : '#ffb0b0');
     // barrita de progreso: Bombo y el rival
     const meta = this.def.vueltas * this.pista.L, bx = 96, bw = W - 46 - 8 - bx;
     ctx.fillStyle = 'rgba(20,40,90,0.7)'; ctx.fillRect(bx, 10, bw, 4);
-    const pr = Math.min(1, this.progreso(r) / meta), py = Math.min(1, this.progreso(yo) / meta);
-    ctx.fillStyle = '#ff6b6b'; ctx.fillRect((bx + pr * bw - 2) | 0, 8, 4, 8);
+    for (const r of this.rivs) { const pr = Math.max(0, Math.min(1, this.progreso(r) / meta)); ctx.fillStyle = '#ff6b6b'; ctx.fillRect((bx + pr * bw - 2) | 0, 8, 4, 8); }
+    const py = Math.max(0, Math.min(1, this.progreso(yo) / meta));
     ctx.fillStyle = '#ffd23f'; ctx.fillRect((bx + py * bw - 2) | 0, 7, 4, 10);
     panel(4, 22, 40, 14, 'rgba(20,40,90,0.8)', '#ffd23f'); ctx.fillStyle = '#ffd23f'; ctx.fillRect(9, 26, 6, 6); drawText(String(this.juntados), 19, 25, '#ffffff');
     if (this.fase === 'cuenta') { const c = 3 - Math.floor(this.tf); drawTextCenter(c > 0 ? String(c) : '¡YA!', 160, 70, '#ffd23f', 3, '#281e3c'); }
@@ -492,7 +546,7 @@ SCENES.globos = {
     if (this.fase === 'fin') {
       panel(70, 50, 180, 50, 'rgba(20,40,90,0.9)', '#ffd23f');
       drawTextCenter(this.gano ? '¡Ganaron!' : '¡Casi!', 160, 58, this.gano ? '#ffd23f' : '#ffb0b0', 2, '#281e3c');
-      drawTextCenter(this.gano ? '¡Le ganaron a ' + this.def.rivalNombre.split(' ').slice(-1)[0] + '!' : 'Probá de nuevo, sin apuro', 160, 80, '#ffffff');
+      drawTextCenter(this.gano ? (this.def.clasifica > 1 ? '¡Llegaron ' + ['1ras', '2das'][this.lugar - 1] + ', a la final!' : '¡Le ganaron a ' + this.def.ganaA + '!') : 'Probá de nuevo, sin apuro', 160, 80, '#ffffff');
       if (this.fpsProm) { panel(40, 102, 240, 14, 'rgba(20,40,90,0.9)', '#46d36a'); drawTextCenter('Cuadros: promedio ' + this.fpsProm + ', peor ' + this.fpsMin, 160, 105, '#ffffff'); }
       if (this.tf > 2.5 && Math.floor(T * 2) % 2) drawTextCenter('A: seguir', 160, 122, '#ffd23f', 1, '#281e3c');
     }
@@ -508,9 +562,32 @@ SCENES.globos = {
   },
   dibujarPres() {
     const im = IMG['c5_' + this.def.pres]; if (im) ctx.drawImage(im, 0, 0, W, H);
-    panel(20, 118, 280, 50, 'rgba(20,40,90,0.88)', '#ffd23f');
-    drawTextCenter(this.def.titulo, 160, 126, '#ffd23f', 1, '#281e3c');
-    drawTextCenter('Contra ' + this.def.rivalNombre, 160, 140, '#ffffff');
-    if (Math.floor(T * 2) % 2) drawTextCenter('A: largar', 160, 154, '#9fe0ff');
+    const extra = this.def.clasifica > 1 ? 'Hay que llegar entre las 2 primeras' : this.def.rafagas ? 'Cuidado con sus soplidos' : this.def.cruzados ? 'Ojo con el viento de costado' : '';
+    panel(14, extra ? 108 : 118, 292, extra ? 62 : 50, 'rgba(20,40,90,0.88)', '#ffd23f');
+    let y = extra ? 116 : 126;
+    drawTextCenter(this.def.titulo, 160, y, '#ffd23f', 1, '#281e3c'); y += 14;
+    drawTextCenter('Contra ' + this.def.rivalNombre, 160, y, '#ffffff'); y += 12;
+    if (extra) { drawTextCenter(extra, 160, y, '#ffe9a8'); y += 12; }
+    if (Math.floor(T * 2) % 2) drawTextCenter('A: largar', 160, y + 2, '#9fe0ff');
+  },
+};
+
+// Menú de prueba de las carreras de globos (se entra con L1 + R1 en el título)
+SCENES.globosMenu = {
+  enter() { this.op = this.op || 0; this.t = 0; stopSong(); },
+  update(dt) {
+    this.t += dt;
+    if (inp.p.up) { this.op = (this.op + ORDEN_GLOBO.length) % (ORDEN_GLOBO.length + 1); SFX.move(); }
+    if (inp.p.down) { this.op = (this.op + 1) % (ORDEN_GLOBO.length + 1); SFX.move(); }
+    if (inp.p.a && this.t > 0.3) { SFX.ok(); if (this.op === ORDEN_GLOBO.length) go('avTitulo'); else go('globos', { pista: ORDEN_GLOBO[this.op] }); }
+    if (inp.p.b && this.t > 0.3) go('avTitulo');
+  },
+  draw() {
+    ctx.drawImage(globoCielo(), 0, 0);
+    drawTextCenter('Carreras de globos (prueba)', 160, 12, '#ffd23f', 1, '#281e3c');
+    const ops = ORDEN_GLOBO.map(k => PISTAS_GLOBO[k].titulo).concat(['Volver']);
+    panel(8, 28, 304, 14 + ops.length * 16, 'rgba(20,40,90,0.88)', '#ffd23f');
+    ops.forEach((o, i) => drawText((i === this.op ? '> ' : '  ') + o, 14, 36 + i * 16, i === this.op ? '#ffd23f' : '#ffffff'));
+    const im = IMG['c5_bombo' + (this.op < ORDEN_GLOBO.length ? PISTAS_GLOBO[ORDEN_GLOBO[this.op]].etapa : 1)]; if (im) ctx.drawImage(im, 150, 172 - im.height);
   },
 };
