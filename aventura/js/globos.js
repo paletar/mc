@@ -6,7 +6,8 @@
    La línea de colores dice qué hacer: verde = fuego, amarillo = nada, rojo = frenar.
    R1 tira corazones y L1 tira burbujas (no hacen nada, son para jugar y probar los botones).
    ===================================================================== */
-const GLOBO_HW = 34;              // medio ancho de la pista
+const GLOBO_HW = 34;
+const GLOBO_SOLTAR = 55;          // cuánto frena Bombo solo con soltar el fuego (px/s²)              // medio ancho de la pista
 const PROBADOR = true;            // muestra abajo qué botones se están apretando (para probar el joystick)
 
 // Las pistas: puntos por donde pasa la curva (se cierra sola) y qué cosas asoman por los bordes
@@ -125,21 +126,21 @@ SCENES.globos = {
     const curva = lim.map((v, i) => Math.min(400, Math.sqrt(this.agarre * 1.3 / Math.max(1e-4, Math.abs(p.kap[i])))));
     for (let vuelta = 0; vuelta < 2; vuelta++) for (let i = p.N - 1; i >= 0; i--) { const nx = curva[(i + 1) % p.N]; curva[i] = Math.min(curva[i], Math.sqrt(nx * nx + 2 * this.freno * 0.8 * 4)); }
     this.limCurva = curva;
-    this.colorLinea = ideal.map((v, i) => {
-      if (ideal[(i + 4) % p.N] < v - 1.5) return 2;                          // rojo: antes de la curva, frenar
-      if (v < this.vmax * 0.96 || ideal[(i + 16) % p.N] < this.vmax * 0.9) return 1;   // amarillo: en la curva, sin fuego
-      return 0;                                                              // verde: fuego
-    });
+    this.colorLinea = lim.map((v, i) => { let m = 999; for (let k = 0; k < 20; k++) m = Math.min(m, lim[(i + k) % p.N]); return m < this.vmax * 0.6 ? 2 : m < this.vmax * 0.97 ? 1 : 0; });
   },
   // color de la línea: cerca de Bombo depende de qué tan rápido va (si ya va lento, el rojo desaparece)
-  colorEn(j) {
+  colorEn(j) {   // qué hacer en ese punto con la velocidad que trae Bombo: verde fuego, amarillo soltar, rojo frenar
     const p = this.pista, yi = this.idx(this.yo.s), ad = (j - yi + p.N) % p.N;
-    if (ad > 80) return this.colorLinea[j];
-    const v = this.yo.v, lim = this.limCurva[j];
-    let minAd = lim; for (let k = 0; k < 28; k++) minAd = Math.min(minAd, this.limCurva[(j + k) % p.N]);
-    if (v > minAd * 0.98) return 2;
-    if (minAd < this.vmax && v > minAd * 0.88) return 1;
-    return 0;
+    if (ad > 130) return this.colorLinea[j];
+    const v2 = this.yo.v * this.yo.v, aC = GLOBO_SOLTAR;
+    let col = 0;
+    for (let k = 0; k < 70; k++) {
+      const L = this.limCurva[(j + k) % p.N]; if (L >= 399) continue;
+      const dist = k * 4, L2 = L * L;
+      if (v2 > L2 + 2 * aC * dist + 60) return 2;   // soltando no alcanza: frenar
+      if (v2 > L2 + 2 * aC * dist * 0.75) col = 1;         // hay que empezar a soltar
+    }
+    return col;
   },
   // la pista quieta (franja, banderines, línea lejana y cosas de la isla) se dibuja UNA vez en una imagen grande;
   // en cada cuadro solo se copia el pedacito que se ve (así anda fluido en la tele)
@@ -242,7 +243,7 @@ SCENES.globos = {
     const g = !solo && this.gas(), f = !solo && this.frenando();
     yo.fuego += ((g ? 1 : 0) - yo.fuego) * Math.min(1, dt * 6);
     const vm = this.vmax + (this.turbo > 0 ? 55 : 0);
-    if (g) yo.v += this.acel * dt; else yo.v -= 12 * dt;
+    if (g) yo.v += this.acel * dt; else yo.v -= GLOBO_SOLTAR * dt;
     if (f) yo.v -= this.freno * dt;
     if (solo) yo.v += (90 - yo.v) * Math.min(1, dt);
     if (yo.v > vm) yo.v += (vm - yo.v) * Math.min(1, dt * 2.5);
@@ -252,7 +253,7 @@ SCENES.globos = {
     const i = this.idx(yo.s), k = p.kap[i], lat = yo.v * yo.v * Math.abs(k);
     yo.pasado = Math.max(0, (lat - this.agarre) / this.agarre);
     if (yo.mareo > 0) { yo.mareo -= dt; yo.v = Math.min(yo.v, 70); }
-    else if (lat > this.agarre * 1.35 && !solo) {   // entró muy pasado a una curva cerrada: Bombo se marea y da una vuelta
+    else if (lat > this.agarre * 1.45 && !solo) {   // entró muy pasado a una curva cerrada: Bombo se marea y da una vuelta
       yo.mareo = 0.8; yo.v *= 0.5; SFX.dolor(); this.sacudir = 0.3; this.cartel = { txt: '¡Bombo se mareó! Frená antes de la curva', t: 1.8 };
     } else if (yo.pasado > 0.05) yo.d -= Math.sign(k) * Math.min(70, 15 + yo.pasado * 80) * dt;   // se abre un poquito
     else yo.d += Math.sign(-yo.d) * Math.min(Math.abs(yo.d), 30 * dt);   // Caro vuelve al centro
@@ -279,7 +280,7 @@ SCENES.globos = {
     (this.def.vientos || []).forEach(a => { const sa = a * p.L, ds = yo.s - sa; if (ds > 0 && ds < 90) { yo.v += 160 * dt; if (!this.enViento) { this.enViento = true; tone(300, now(), 0.5, 'sawtooth', 0.03, null, 900); } } });
     if (!(this.def.vientos || []).some(a => { const ds = yo.s - a * p.L; return ds > 0 && ds < 90; })) this.enViento = false;
     // brillitos para juntar
-    for (const b of this.brillos) { if (b.tomado) continue; const [x, y] = this.pos(b.s, b.d); if (Math.hypot(x - bx, y - by) < 12) { b.tomado = true; this.juntados++; yo.v += 18; tone(1568, now(), 0.05, 'square', 0.04); tone(2093, now() + 0.05, 0.08, 'square', 0.04); } }
+    for (const b of this.brillos) { if (b.tomado) continue; const [x, y] = this.pos(b.s, b.d); if (Math.hypot(x - bx, y - by) < 12) { b.tomado = true; this.juntados++; if (yo.v < this.vmax) yo.v = Math.min(this.vmax, yo.v + 12); tone(1568, now(), 0.05, 'square', 0.04); tone(2093, now() + 0.05, 0.08, 'square', 0.04); } }
   },
   moverRival(dt) {
     const r = this.riv, R = this.rivalDef, p = this.pista;
@@ -325,7 +326,7 @@ SCENES.globos = {
     const yo = this.yo, p = this.pista, i = this.idx(yo.s), [bx, by] = this.pos(yo.s, yo.d);
     if (this.sacudir > 0) this.sacudir -= 1 / 60;
     const sh = this.sacudir > 0 ? (Math.random() - 0.5) * 4 : 0;
-    const cx = bx + p.tan[i][0] * 70 - W / 2 + sh, cy = by + p.tan[i][1] * 45 - H / 2 + sh;
+    const cx = bx + p.tan[i][0] * 105 - W / 2 + sh, cy = by + p.tan[i][1] * 38 - H / 2 + 8 + sh;
     this.cam = [cx, cy];
     ctx.drawImage(globoCielo(), 0, 0);
     // nubes de abajo (lejanas, se mueven más lento)
@@ -387,7 +388,7 @@ SCENES.globos = {
   dibujarLinea(cx, cy) {   // solo el tramo cerca de Bombo cambia de color según cómo viene
     const p = this.pista, cols = ['#46d36a', '#ffd23f', '#ff4d4d'], yi = this.idx(this.yo.s);
     const tr = [[], [], []];
-    for (let k = -4; k < 80; k++) { const i = (yi + k + p.N) % p.N; tr[this.colorEn(i)].push(i); }
+    for (let k = -4; k < 130; k++) { const i = (yi + k + p.N) % p.N; tr[this.colorEn(i)].push(i); }
     ctx.lineCap = 'butt';
     for (let col = 0; col < 3; col++) { if (!tr[col].length) continue; ctx.beginPath();
       for (const i of tr[col]) { const a = p.S[i], b = p.S[(i + 1) % p.N]; ctx.moveTo(a[0] - cx, a[1] - cy); ctx.lineTo(b[0] - cx, b[1] - cy); }
