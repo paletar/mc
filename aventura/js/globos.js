@@ -14,14 +14,14 @@ const PISTAS_GLOBO = {
   puerto: {
     titulo: 'Carrera 1: El puerto suspendido', rival: 'sandia', rivalNombre: 'las Mellizas Sandía', pres: 'pres_puerto',
     puntos: [[220, 720], [200, 380], [330, 200], [600, 210], [720, 420], [900, 470], [1060, 260], [1270, 300], [1320, 620], [1110, 800], [820, 720], [560, 840], [360, 840]],
-    bordes: [1, 2], aros: [0.12, 0.36, 0.58, 0.83], vueltas: 2,
+    bordes: [1, 2], aros: [0.06, 0.15, 0.24, 0.4, 0.52, 0.66, 0.78, 0.9], vientos: [0.3, 0.71], vueltas: 2,
   },
 };
 const RIVALES_GLOBO = {
-  sandia:  { img: 'c5_r_sandia',  vmax: 88,  hab: 0.76 },
-  pescado: { img: 'c5_r_pescado', vmax: 103, hab: 0.90 },
-  mamaiz:  { img: 'c5_r_mamaiz',  vmax: 108, hab: 0.92 },
-  inflon:  { img: 'c5_r_inflon',  vmax: 118, hab: 0.95 },
+  sandia:  { img: 'c5_r_sandia',  vmax: 160, hab: 0.86 },
+  pescado: { img: 'c5_r_pescado', vmax: 175, hab: 0.90 },
+  mamaiz:  { img: 'c5_r_mamaiz',  vmax: 185, hab: 0.92 },
+  inflon:  { img: 'c5_r_inflon',  vmax: 200, hab: 0.95 },
 };
 
 // ---------- Dibujos que se hacen una sola vez ----------
@@ -95,17 +95,18 @@ SCENES.globos = {
     const R = RIVALES_GLOBO[this.def.rival];
     this.rivalDef = R;
     // lo que puede Bombo según sus mejoras
-    this.vmax = 100 + (this.etapa >= 3 ? 10 : 0) + (this.etapa >= 5 ? 6 : 0);
-    this.acel = this.etapa >= 2 ? 72 : 52;
-    this.agarre = this.etapa >= 4 ? 62 : 45;
-    this.freno = this.etapa >= 5 ? 170 : 120;
+    this.vmax = 175 + (this.etapa >= 3 ? 15 : 0) + (this.etapa >= 5 ? 10 : 0);
+    this.acel = this.etapa >= 2 ? 150 : 115;
+    this.agarre = this.etapa >= 4 ? 190 : 140;
+    this.freno = this.etapa >= 5 ? 300 : 230;
     this.prepararLinea();
     this.decorar();
-    this.yo = { s: 0, d: -11, v: 0, vuelta: 0, alt: 0, fuego: 0, fuera: 0, tamb: 0, dirTamb: 0 };
+    this.yo = { s: 0, d: -11, v: 0, vuelta: 0, alt: 0, fuego: 0, fuera: 0, mareo: 0 };
     this.riv = { s: 0, d: 12, v: 0, vuelta: 0, bob: 1.7 };
     this.fase = 'pres'; this.tf = 0; this.cuenta = 3;
     this.parts = []; this.cartel = null; this.turbo = 0; this.menu = null; this.repetir = 0;
-    this.arosPasados = new Set();
+    this.arosPasados = new Set(); this.cadena = 0; this.juntados = 0; this.sacudir = 0;
+    this.brillos = []; for (let k = 0; k < 40; k++) this.brillos.push({ s: (k + 0.5) / 40 * this.pista.L, d: Math.sin(k * 1.7) * 18 });
     this.nubesBajas = []; this.nubesAltas = [];
     for (let i = 0; i < 14; i++) this.nubesBajas.push({ x: Math.random() * 1700, y: Math.random() * 1100, s: 6 + Math.random() * 6, sem: i + 1 });
     for (let i = 0; i < 6; i++) this.nubesAltas.push({ x: Math.random() * 2100, y: Math.random() * 1400, s: 14 + Math.random() * 8, sem: i + 30 });
@@ -119,6 +120,10 @@ SCENES.globos = {
     const ideal = lim.slice();
     for (let vuelta = 0; vuelta < 2; vuelta++) for (let i = p.N - 1; i >= 0; i--) { const nx = ideal[(i + 1) % p.N]; ideal[i] = Math.min(ideal[i], Math.sqrt(nx * nx + 2 * this.freno * 0.8 * 4)); }
     this.ideal = ideal;
+    // lo mismo pero sin el tope de velocidad de Bombo (para el turbo): solo importan las curvas
+    const curva = lim.map((v, i) => Math.min(400, Math.sqrt(this.agarre * 1.3 / Math.max(1e-4, Math.abs(p.kap[i])))));
+    for (let vuelta = 0; vuelta < 2; vuelta++) for (let i = p.N - 1; i >= 0; i--) { const nx = curva[(i + 1) % p.N]; curva[i] = Math.min(curva[i], Math.sqrt(nx * nx + 2 * this.freno * 0.8 * 4)); }
+    this.limCurva = curva;
     this.colorLinea = ideal.map((v, i) => {
       if (ideal[(i + 4) % p.N] < v - 1.5) return 2;                          // rojo: antes de la curva, frenar
       if (v < this.vmax * 0.96 || ideal[(i + 16) % p.N] < this.vmax * 0.9) return 1;   // amarillo: en la curva, sin fuego
@@ -129,10 +134,10 @@ SCENES.globos = {
   colorEn(j) {
     const p = this.pista, yi = this.idx(this.yo.s), ad = (j - yi + p.N) % p.N;
     if (ad > 80) return this.colorLinea[j];
-    const v = this.yo.v, lim = this.ideal[j];
-    let minAd = lim; for (let k = 0; k < 18; k++) minAd = Math.min(minAd, this.ideal[(j + k) % p.N]);
-    if (v > minAd + 1) return 2;
-    if (v > minAd - 4) return 1;
+    const v = this.yo.v, lim = this.limCurva[j];
+    let minAd = lim; for (let k = 0; k < 28; k++) minAd = Math.min(minAd, this.limCurva[(j + k) % p.N]);
+    if (v > minAd * 0.98) return 2;
+    if (minAd < this.vmax && v > minAd * 0.88) return 1;
     return 0;
   },
   decorar() {   // cosas de la isla asomando por fuera de los banderines
@@ -149,6 +154,7 @@ SCENES.globos = {
   idx(s) { const p = this.pista; return ((Math.floor(s / 4) % p.N) + p.N) % p.N; },
   update(dt) {
     this.tf += dt;
+    this.medirFps();
     if (this.menu) { this.menuUpdate(); return; }
     if (this.fase === 'pres') { if (this.tf > 3.5 || (this.tf > 0.6 && inp.p.a)) { this.fase = 'cuenta'; this.tf = 0; } return; }
     if (inp.p.start) { this.menu = { op: 0, ops: ['Seguir', 'Empezar de nuevo', 'Salir'] }; SFX.ok(); return; }
@@ -164,6 +170,14 @@ SCENES.globos = {
       if (this.tf > 2.5 && (inp.p.a || inp.p.start)) { SFX.ok(); this.menu = { op: 0, ops: this.gano ? ['Correr otra vez', 'Salir'] : ['Intentar de nuevo', 'Salir'] }; } }
     this.actualizarNubes(dt);
     if (this.cartel && (this.cartel.t -= dt) <= 0) this.cartel = null;
+  },
+  medirFps() {   // cuadros por segundo: el de ahora y el peor desde que largó (para probar en la tele)
+    const t = performance.now(); this.fpsN = (this.fpsN || 0) + 1;
+    if (!this.fpsT) this.fpsT = t;
+    if (t - this.fpsT >= 500) {
+      this.fps = Math.round(this.fpsN * 1000 / (t - this.fpsT)); this.fpsN = 0; this.fpsT = t;
+      if (this.fase === 'carrera' && this.tf > 2) this.fpsMin = Math.min(this.fpsMin || 999, this.fps);
+    }
   },
   menuUpdate() {
     const m = this.menu;
@@ -183,43 +197,55 @@ SCENES.globos = {
     const yo = this.yo, p = this.pista;
     const g = !solo && this.gas(), f = !solo && this.frenando();
     yo.fuego += ((g ? 1 : 0) - yo.fuego) * Math.min(1, dt * 6);
-    let vm = this.vmax + (this.turbo > 0 ? 34 : 0);
-    if (g && !(yo.tamb > 0)) yo.v += this.acel * dt; else yo.v -= 8 * dt;
+    const vm = this.vmax + (this.turbo > 0 ? 55 : 0);
+    if (g) yo.v += this.acel * dt; else yo.v -= 12 * dt;
     if (f) yo.v -= this.freno * dt;
-    if (solo) yo.v += (55 - yo.v) * Math.min(1, dt);
-    if (yo.v > vm) yo.v += (vm - yo.v) * Math.min(1, dt * 3);
-    yo.v = Math.max(g ? 0 : 18, yo.v);
+    if (solo) yo.v += (90 - yo.v) * Math.min(1, dt);
+    if (yo.v > vm) yo.v += (vm - yo.v) * Math.min(1, dt * 2.5);
+    yo.v = Math.max(25, yo.v);
     if (this.turbo > 0) this.turbo -= dt;
-    // la curva: si entra muy rápido, se abre y Caro dobla peor
+    // curvas: si entra pasado, Bombo se abre un poco y pierde algo de velocidad, pero sigue
     const i = this.idx(yo.s), k = p.kap[i], lat = yo.v * yo.v * Math.abs(k);
-    if (yo.tamb > 0) {   // se tambaleó: se abre hacia afuera y el fuego no sirve por un ratito
-      yo.tamb -= dt; yo.d -= yo.dirTamb * 45 * dt; yo.v -= yo.v * 0.6 * dt;
-    } else if (lat > this.agarre * 1.18 && !solo) {
-      yo.tamb = 0.9; yo.dirTamb = Math.sign(k); yo.v *= 0.7; SFX.bump(); this.cartel = { txt: '¡Muy rápido! Bombo se tambalea', t: 1.6 };
-    } else {
-      yo.d += Math.sign(-yo.d) * Math.min(Math.abs(yo.d), 22 * dt);   // Caro vuelve al centro
-    }
-    // fuera de la pista
-    if (Math.abs(yo.d) > GLOBO_HW) {
-      yo.fuera += dt; yo.v += (20 - yo.v) * Math.min(1, dt * 3);
-      if (yo.fuera > 0.3 && !this.cartel) this.cartel = { txt: 'Fuera de la pista · Y: volver al camino', t: 2 };
-      if (inp.p.y || yo.fuera > 2.5) { yo.d = 0; yo.fuera = 0; yo.v = Math.min(yo.v, 40); SFX.sale(); }
-    } else yo.fuera = 0;
+    yo.pasado = Math.max(0, (lat - this.agarre) / this.agarre);
+    if (yo.mareo > 0) { yo.mareo -= dt; yo.v = Math.min(yo.v, 70); }
+    else if (lat > this.agarre * 1.35 && !solo) {   // entró muy pasado a una curva cerrada: Bombo se marea y da una vuelta
+      yo.mareo = 0.8; yo.v *= 0.5; SFX.dolor(); this.sacudir = 0.3; this.cartel = { txt: '¡Bombo se mareó! Frená antes de la curva', t: 1.8 };
+    } else if (yo.pasado > 0.05) yo.d -= Math.sign(k) * Math.min(70, 15 + yo.pasado * 80) * dt;   // se abre un poquito
+    else yo.d += Math.sign(-yo.d) * Math.min(Math.abs(yo.d), 30 * dt);   // Caro vuelve al centro
+    // los banderines rebotan: nunca se sale de la pista
+    if (Math.abs(yo.d) > GLOBO_HW - 6) { yo.d = Math.sign(yo.d) * (GLOBO_HW - 6); yo.v *= 1 - 0.8 * dt; if (!(yo.roce > 0)) { yo.v *= 0.9; SFX.bump(); this.sacudir = 0.2; } yo.roce = 0.4; }
+    if (yo.roce > 0) yo.roce -= dt;
     yo.s += yo.v * dt;
-    if (yo.s >= p.L) { yo.s -= p.L; yo.vuelta++; if (!solo && yo.vuelta < this.def.vueltas) { this.cartel = { txt: '¡Última vuelta!', t: 2 }; SFX.control(); } this.arosPasados.clear(); }
+    if (yo.s >= p.L) { yo.s -= p.L; yo.vuelta++; if (!solo && yo.vuelta < this.def.vueltas) { this.cartel = { txt: '¡Última vuelta!', t: 2 }; SFX.control(); } this.arosPasados.clear(); this.brillos.forEach(b => b.tomado = false); }
     yo.alt = 5 + yo.fuego * 5 + Math.sin(T * 2.2) * 1.2;
-    // aros de globitos: turbo
+    const [bx, by] = this.pos(yo.s, yo.d);
+    // aros de globitos: turbo, y si se encadenan se suma
     this.def.aros.forEach((a, n) => {
       const sa = a * p.L; if (this.arosPasados.has(n)) return;
-      if (yo.s > sa && yo.s - sa < 12) { this.arosPasados.add(n);
-        if (Math.abs(yo.d) < 16) { this.turbo = 1.6; SFX.pelota(); const [x, y] = this.pos(yo.s, yo.d); for (let j = 0; j < 14; j++) this.parts.push({ tipo: 'brillo', x, y, vx: (Math.random() - 0.5) * 90, vy: (Math.random() - 0.5) * 90, t: 0, vida: 0.7, c: COLORES_FIESTA[j % 6] }); }
+      if (yo.s > sa && yo.s - sa < 20) { this.arosPasados.add(n);
+        if (Math.abs(yo.d) < 18) {
+          this.cadena = (this.turbo > 0 ? (this.cadena || 0) + 1 : 1); this.turbo = Math.min(4, Math.max(this.turbo, 0) + 1.4);
+          SFX.pelota(); this.sacudir = 0.2;
+          if (this.cadena >= 2) this.cartel = { txt: '¡Cadena x' + this.cadena + '!', t: 1 };
+          for (let j = 0; j < 16; j++) this.parts.push({ tipo: 'brillo', x: bx, y: by, vx: (Math.random() - 0.5) * 140, vy: (Math.random() - 0.5) * 140, t: 0, vida: 0.7, c: COLORES_FIESTA[j % 6] });
+        } else this.cadena = 0;
       }
     });
-    if (g && Math.random() < dt * 8) tone(90 + Math.random() * 30, now(), 0.06, 'sawtooth', 0.015);
+    // corrientes de viento: empujan un montón
+    (this.def.vientos || []).forEach(a => { const sa = a * p.L, ds = yo.s - sa; if (ds > 0 && ds < 90) { yo.v += 160 * dt; if (!this.enViento) { this.enViento = true; tone(300, now(), 0.5, 'sawtooth', 0.03, null, 900); } } });
+    if (!(this.def.vientos || []).some(a => { const ds = yo.s - a * p.L; return ds > 0 && ds < 90; })) this.enViento = false;
+    // brillitos para juntar
+    for (const b of this.brillos) { if (b.tomado) continue; const [x, y] = this.pos(b.s, b.d); if (Math.hypot(x - bx, y - by) < 12) { b.tomado = true; this.juntados++; yo.v += 18; tone(1568, now(), 0.05, 'square', 0.04); tone(2093, now() + 0.05, 0.08, 'square', 0.04); } }
+    if (g && Math.random() < dt * 10) noise(now(), 0.05, 0.02, 400);
   },
   moverRival(dt) {
     const r = this.riv, R = this.rivalDef, p = this.pista;
-    const obj = Math.min(R.vmax, this.ideal[this.idx(r.s)] * R.hab + 6) * (this.fase === 'fin' && !this.gano ? 1 : 1);
+    let obj = Math.min(R.vmax, this.ideal[this.idx(r.s)] * R.hab + 8);
+    const dif = this.progreso(r) - this.progreso(this.yo), meta = this.def.vueltas * p.L, final = this.progreso(r) > meta * 0.8;
+    if (this.fase === 'carrera') {
+      if (dif > 140) obj *= final ? 0.95 : 0.8;          // muy adelante: afloja
+      else if (dif < -160) obj *= final ? 1.04 : 1.18;   // muy atrás: se apura
+    }
     r.v += Math.sign(obj - r.v) * Math.min(Math.abs(obj - r.v), (obj > r.v ? 55 : 130) * dt);
     r.s += r.v * dt; if (r.s >= p.L) { r.s -= p.L; r.vuelta++; }
   },
@@ -253,7 +279,9 @@ SCENES.globos = {
   draw() {
     if (this.fase === 'pres') { this.dibujarPres(); return; }
     const yo = this.yo, p = this.pista, i = this.idx(yo.s), [bx, by] = this.pos(yo.s, yo.d);
-    const cx = bx + p.tan[i][0] * 40 - W / 2, cy = by + p.tan[i][1] * 30 - H / 2;
+    if (this.sacudir > 0) this.sacudir -= 1 / 60;
+    const sh = this.sacudir > 0 ? (Math.random() - 0.5) * 4 : 0;
+    const cx = bx + p.tan[i][0] * 70 - W / 2 + sh, cy = by + p.tan[i][1] * 45 - H / 2 + sh;
     this.cam = [cx, cy];
     ctx.drawImage(globoCielo(), 0, 0);
     // nubes de abajo (lejanas, se mueven más lento)
@@ -263,7 +291,9 @@ SCENES.globos = {
     // franja suave de la pista
     this.dibujarFranja(cx, cy);
     this.dibujarLinea(cx, cy);
+    this.dibujarVientos(cx, cy);
     this.dibujarBanderines(cx, cy);
+    this.dibujarBrillos(cx, cy);
     this.dibujarAros(cx, cy, false);
     // sombras y globos (de atrás para adelante)
     const cosas = [];
@@ -273,7 +303,9 @@ SCENES.globos = {
     for (const c of cosas) { const sx = c.x - cx + c.alt * 0.5, sy = c.y - cy + 10; ctx.fillStyle = 'rgba(30,60,120,0.28)'; ctx.beginPath(); ctx.ellipse(sx, sy, 10 - c.alt * 0.25, 3.5 - c.alt * 0.08, 0, 0, 7); ctx.fill(); }
     cosas.sort((a, b) => a.y - b.y);
     for (const c of cosas) { if (!c.img) continue; const x = c.x - cx - c.img.width / 2, y = c.y - cy - c.img.height + 6 - c.alt;
-      ctx.drawImage(c.img, x | 0, y | 0);
+      const mar = c.yo && this.yo.mareo > 0 ? Math.sin(T * 40) * 2 : 0;
+      ctx.drawImage(c.img, (x + mar) | 0, y | 0);
+      if (mar) for (let j = 0; j < 3; j++) { const a = T * 8 + j * 2.1; ctx.fillStyle = '#ffd23f'; ctx.fillRect((c.x - cx + Math.cos(a) * 10) | 0, (y - 4 + Math.sin(a) * 3) | 0, 3, 3); }
       if (c.yo && this.yo.fuego > 0.4) { ctx.fillStyle = Math.floor(T * 20) % 2 ? '#ffd23f' : '#ff8c3f'; ctx.fillRect((c.x - cx - 1) | 0, (y + c.img.height * 0.56) | 0, 3, 3); }
       if (c.yo && this.turbo > 0) { for (let j = 0; j < 3; j++) { ctx.fillStyle = COLORES_FIESTA[(Math.floor(T * 12) + j) % 6]; ctx.fillRect((c.x - cx - p.tan[i][0] * (14 + j * 6) + (Math.random() - 0.5) * 6) | 0, (c.y - cy - c.alt - p.tan[i][1] * (14 + j * 6)) | 0, 2, 2); } }
     }
@@ -281,7 +313,35 @@ SCENES.globos = {
     this.dibujarParts(cx, cy);
     // nubes altas: pasan por arriba de todo, más rápido
     for (const n of this.nubesAltas) { const img = globoNube(n.sem, Math.round(n.s), 0.8); const x = ((n.x - cx * 1.3) % 2100 + 2100) % 2100 - 400, y = ((n.y - cy * 1.3) % 1400 + 1400) % 1400 - 300; if (x > -img.width && x < W && y > -img.height && y < H) ctx.drawImage(img, x | 0, y | 0); }
+    this.dibujarVelocidad();
     this.dibujarHUD();
+  },
+  dibujarVientos(cx, cy) {   // corriente de viento: flechitas blancas que se mueven
+    const p = this.pista;
+    for (const a of this.def.vientos || []) {
+      const s0 = a * p.L;
+      for (let ds = 0; ds < 90; ds += 15) for (const off of [-14, 0, 14]) {
+        const s = s0 + ds + (T * 120) % 15, i = this.idx(s), q = p.S[i], t = p.tan[i], n = p.nor[i];
+        const x = q[0] + n[0] * off - cx, y = q[1] + n[1] * off - cy; if (x < -10 || x > W + 10 || y < -10 || y > H + 10) continue;
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2; ctx.beginPath();
+        ctx.moveTo(x - t[0] * 5 + n[0] * 4, y - t[1] * 5 + n[1] * 4); ctx.lineTo(x, y); ctx.lineTo(x - t[0] * 5 - n[0] * 4, y - t[1] * 5 - n[1] * 4); ctx.stroke();
+      }
+    }
+  },
+  dibujarBrillos(cx, cy) {
+    for (const b of this.brillos) { if (b.tomado) continue; const [x0, y0] = this.pos(b.s, b.d); const x = x0 - cx, y = y0 - cy - 6 + Math.sin(T * 4 + b.s) * 2; if (x < -6 || x > W + 6 || y < -6 || y > H + 6) continue;
+      const g = Math.floor(T * 8 + b.s) % 2; ctx.fillStyle = '#281e3c'; ctx.fillRect((x - 2) | 0, (y - 4) | 0, 5, 9); ctx.fillRect((x - 4) | 0, (y - 2) | 0, 9, 5);
+      ctx.fillStyle = g ? '#fff6b0' : '#ffd23f'; ctx.fillRect((x - 1) | 0, (y - 3) | 0, 3, 7); ctx.fillRect((x - 3) | 0, (y - 1) | 0, 7, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(x | 0, y | 0, 1, 1); }
+  },
+  dibujarVelocidad() {   // rayitas de viento cuando va rápido
+    const v = this.yo.v; if (v < 120 || this.fase !== 'carrera') return;
+    const t = this.pista.tan[this.idx(this.yo.s)], n = Math.floor((v - 110) / 10) + (this.turbo > 0 ? 6 : 0);
+    if (!this.rayas) this.rayas = [];
+    while (this.rayas.length < n) this.rayas.push({ x: Math.random() * W, y: Math.random() * H, l: 8 + Math.random() * 14 });
+    this.rayas.length = Math.min(this.rayas.length, n);
+    ctx.strokeStyle = this.turbo > 0 ? 'rgba(255,240,180,0.8)' : 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1;
+    for (const r of this.rayas) { r.x -= t[0] * v * 0.05 * 3; r.y -= t[1] * v * 0.05 * 3; if (r.x < -20 || r.x > W + 20 || r.y < -20 || r.y > H + 20) { r.x = Math.random() * W; r.y = Math.random() * H; }
+      ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - t[0] * r.l, r.y - t[1] * r.l); ctx.stroke(); }
   },
   dibujarFranja(cx, cy) {
     const p = this.pista; ctx.fillStyle = 'rgba(255,255,255,0.10)';
@@ -351,6 +411,7 @@ SCENES.globos = {
     const pr = Math.min(1, this.progreso(r) / meta), py = Math.min(1, this.progreso(yo) / meta);
     ctx.fillStyle = '#ff6b6b'; ctx.fillRect((bx + pr * bw - 2) | 0, 8, 4, 8);
     ctx.fillStyle = '#ffd23f'; ctx.fillRect((bx + py * bw - 2) | 0, 7, 4, 10);
+    panel(4, 22, 40, 14, 'rgba(20,40,90,0.8)', '#ffd23f'); ctx.fillStyle = '#ffd23f'; ctx.fillRect(9, 26, 6, 6); drawText(String(this.juntados), 19, 25, '#ffffff');
     if (this.fase === 'cuenta') { const c = 3 - Math.floor(this.tf); drawTextCenter(c > 0 ? String(c) : '¡YA!', 160, 70, '#ffd23f', 3, '#281e3c'); }
     if (this.cartel) { panel(40, H - 42, 240, 16, 'rgba(20,40,90,0.85)', '#ffd23f'); drawTextCenter(this.cartel.txt, 160, H - 38, '#ffffff'); }
     if (this.fase === 'fin') {
@@ -359,6 +420,7 @@ SCENES.globos = {
       drawTextCenter(this.gano ? '¡Le ganaron a ' + this.def.rivalNombre.split(' ').slice(-1)[0] + '!' : 'Probá de nuevo, sin apuro', 160, 80, '#ffffff');
       if (this.tf > 2.5 && Math.floor(T * 2) % 2) drawTextCenter('A: seguir', 160, 106, '#ffd23f', 1, '#281e3c');
     }
+    if (PROBADOR && this.fps) { const txt = this.fps + ' cuadros · peor ' + (this.fpsMin || '-'); panel(160 - textWidth(txt) / 2 - 4, 22, textWidth(txt) + 8, 14, 'rgba(20,40,90,0.8)', (this.fpsMin || 60) < 30 ? '#ff6b6b' : '#46d36a'); drawTextCenter(txt, 160, 25, '#ffffff'); }
     if (PROBADOR) {
       const b = [['GAS', inp.gas], ['FRENO', inp.freno], ['A', inp.a], ['B', inp.b], ['R1', inp.r1], ['L1', inp.l1]];
       let x = 4; for (const [t, on] of b) { const w = t.length * 8 + 6; ctx.fillStyle = on ? '#46d36a' : 'rgba(20,40,90,0.55)'; ctx.fillRect(x, H - 13, w, 10); drawText(t, x + 3, H - 12, on ? '#ffffff' : '#9fb4d8'); x += w + 3; }
