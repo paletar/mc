@@ -176,7 +176,7 @@ SCENES.globos = {
     if (!this.fpsT) this.fpsT = t;
     if (t - this.fpsT >= 500) {
       this.fps = Math.round(this.fpsN * 1000 / (t - this.fpsT)); this.fpsN = 0; this.fpsT = t;
-      if (this.fase === 'carrera' && this.tf > 2) this.fpsMin = Math.min(this.fpsMin || 999, this.fps);
+      if (this.fase === 'carrera' && this.tf > 2) { this.fpsMin = Math.min(this.fpsMin || 999, this.fps); this.fpsSum = (this.fpsSum || 0) + this.fps; this.fpsCant = (this.fpsCant || 0) + 1; }
     }
   },
   menuUpdate() {
@@ -255,6 +255,7 @@ SCENES.globos = {
     if (this.progreso(this.yo) >= meta || this.progreso(this.riv) >= meta) {
       this.gano = this.progreso(this.yo) >= this.progreso(this.riv);
       this.fase = 'fin'; this.tf = 0;
+      if (this.fpsCant) { this.fpsProm = Math.round(this.fpsSum / this.fpsCant); try { localStorage.setItem('mc2_fps_globos', JSON.stringify({ prom: this.fpsProm, peor: this.fpsMin, cuando: new Date().toLocaleString() })); } catch (e) {} }
       if (this.gano) { SFX.victoria(); const [x, y] = this.pos(this.yo.s, this.yo.d); for (let j = 0; j < 40; j++) this.parts.push({ tipo: 'brillo', x, y, vx: (Math.random() - 0.5) * 160, vy: (Math.random() - 0.5) * 160, t: 0, vida: 1.4, c: COLORES_FIESTA[j % 6] }); }
       else SFX.pierdeGorro();
     }
@@ -418,7 +419,8 @@ SCENES.globos = {
       panel(70, 50, 180, 50, 'rgba(20,40,90,0.9)', '#ffd23f');
       drawTextCenter(this.gano ? '¡Ganaron!' : '¡Casi!', 160, 58, this.gano ? '#ffd23f' : '#ffb0b0', 2, '#281e3c');
       drawTextCenter(this.gano ? '¡Le ganaron a ' + this.def.rivalNombre.split(' ').slice(-1)[0] + '!' : 'Probá de nuevo, sin apuro', 160, 80, '#ffffff');
-      if (this.tf > 2.5 && Math.floor(T * 2) % 2) drawTextCenter('A: seguir', 160, 106, '#ffd23f', 1, '#281e3c');
+      if (this.fpsProm) { panel(40, 102, 240, 14, 'rgba(20,40,90,0.9)', '#46d36a'); drawTextCenter('Cuadros: promedio ' + this.fpsProm + ', peor ' + this.fpsMin, 160, 105, '#ffffff'); }
+      if (this.tf > 2.5 && Math.floor(T * 2) % 2) drawTextCenter('A: seguir', 160, 122, '#ffd23f', 1, '#281e3c');
     }
     if (PROBADOR && this.fps) { const txt = this.fps + ' cuadros · peor ' + (this.fpsMin || '-'); panel(160 - textWidth(txt) / 2 - 4, 22, textWidth(txt) + 8, 14, 'rgba(20,40,90,0.8)', (this.fpsMin || 60) < 30 ? '#ff6b6b' : '#46d36a'); drawTextCenter(txt, 160, 25, '#ffffff'); }
     if (PROBADOR) {
