@@ -276,11 +276,9 @@ function* llegadaTemplo() {
   setF('notas7');
   yield D('narrador', '', 'En la esquina vas a tener siempre el machete con qué nota es cada botón. Con Y abrís la caracola y tocás; con Start la cerrás.');
   yield D('nico', 'riendo', '¡El fragmento debe estar adentro! ¡El último que llega es un huevo podrido!');
-  for (const id of ['nico', 'caro', 'mia', 'iony']) ACT[id].anim = 'c';
-  yield CAMINA('nico', 360, 120);
-  for (const id of ['caro', 'mia', 'iony']) { const a = ACT[id]; if (a) a.x = 400; }
   yield D('coco', 'sorprendido', '¡Cra! ¡Esperen! ¡Esperen que esto es un templo musical!');
-  yield CAMINA('coco', 380, 140);
+  yield VIDEO('llegada_templo');
+  for (const id of ['nico', 'caro', 'mia', 'iony', 'coco']) { const a = ACT[id]; if (a) a.x = 400; }
   for (let i = 0; i < 3; i++) { noise(now(), 0.35, 0.14, 120); yield ESPERA(0.35); }
   yield D('caro', 'sorprendido', '¡Cata! ¡Se cerraron las puertas! ¡Quedamos encerrados todos juntos en una sala!');
   yield D('coco', 'sorprendido', '¡Cra! ¡Y yo quedé solo, del otro lado de otra puerta!');
@@ -570,6 +568,7 @@ ESC.tguardian = SALA7({
     yield D('caro', 'contento', '¡Cata! ¡Acá estamos, atrás de las rejas! ¡Viniste!');
     yield D('cata', 'riendo', '¡Chicos! ¡Ya los saco!');
     for (let i = 0; i < 3; i++) { noise(now(), 0.3, 0.12, 90); yield ESPERA(0.3); }
+    yield VIDEO('guardian_despierta');
     const S = ESC.tguardian, g = S.g || (S.g = { x: 160, f: 0, t: 0 }); g.f = 1;
     yield D('chip', 'asustado', '¡La estatua del trono se despertó! ¡Es un guardián de piedra!');
     setF('guardianDesperto');

@@ -933,7 +933,7 @@ SCENES.vestidor = {
 
 // ---------- Título: elegir capítulo ----------
 const CAPITULOS = [{ n: 1, t: 'La Isla de Chocolate' }, { n: 2, t: 'La Isla de Helado' }, { n: 3, t: 'La Isla Arcoíris' }, { n: 4, t: 'La Isla de los Dinosaurios' }, { n: 5, t: 'La Isla de los Globos' }, { n: 6, t: 'La Isla de las Estrellas' }, { n: 7, t: 'La Isla Musical' }];
-const VERSION = 'v2.1.4';
+const VERSION = 'v2.1.5';
 const CARRERAS_PRUEBA = false;   // la prueba de carreras (Dustline): oculta, es una sorpresa para Cata
 SCENES.avTitulo = {
   enter() { this.t = 0; this.op = this.op || 0; playSong('titulo'); },
