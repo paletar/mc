@@ -118,6 +118,7 @@ SCENES.globos = {
     arg = arg || {};
     this.def = PISTAS_GLOBO[arg.pista || 'puerto'];
     this.pistaId = arg.pista || 'puerto';
+    this.historia = !!arg.historia;   // carrera de la aventura: al terminar se vuelve al puerto
     this.etapa = arg.etapa || this.def.etapa || 1;   // qué tan mejorado está Bombo (1 a 5)
     this.pista = armarPistaGlobo(this.def);
     // lo que puede Bombo según sus mejoras
@@ -235,7 +236,7 @@ SCENES.globos = {
     this.medirFps();
     if (this.menu) { this.menuUpdate(); return; }
     if (this.fase === 'pres') { if (this.tf > 3.5 || (this.tf > 0.6 && inp.p.a)) { this.fase = 'cuenta'; this.tf = 0; } return; }
-    if (inp.p.start) { this.menu = { op: 0, ops: ['Seguir', 'Empezar de nuevo', 'Salir'] }; SFX.ok(); return; }
+    if (inp.p.start) { this.menu = { op: 0, ops: ['Seguir', 'Empezar de nuevo', this.historia ? 'Volver al puerto' : 'Salir'] }; SFX.ok(); return; }
     this.chiches(dt);
     if (this.fase === 'cuenta') {
       const c = 3 - Math.floor(this.tf);
@@ -245,7 +246,7 @@ SCENES.globos = {
     }
     if (this.fase === 'carrera') { this.mover(dt); this.moverRival(dt); this.revisarFin(); }
     if (this.fase === 'fin') { this.mover(dt, true); this.moverRival(dt);
-      if (this.tf > 2.5 && (inp.p.a || inp.p.start)) { SFX.ok(); const sig = ORDEN_GLOBO[ORDEN_GLOBO.indexOf(this.pistaId) + 1]; this.menu = { op: 0, ops: this.gano ? (sig ? ['Siguiente carrera', 'Correr otra vez', 'Salir'] : ['Correr otra vez', 'Salir']) : ['Intentar de nuevo', 'Salir'] }; } }
+      if (this.tf > 2.5 && (inp.p.a || inp.p.start)) { SFX.ok(); const sig = ORDEN_GLOBO[ORDEN_GLOBO.indexOf(this.pistaId) + 1]; this.menu = { op: 0, ops: this.historia ? (this.gano ? ['Volver al puerto'] : ['Intentar de nuevo', 'Volver al puerto']) : this.gano ? (sig ? ['Siguiente carrera', 'Correr otra vez', 'Salir'] : ['Correr otra vez', 'Salir']) : ['Intentar de nuevo', 'Salir'] }; } }
     this.actualizarNubes(dt);
     if (this.cartel && (this.cartel.t -= dt) <= 0) this.cartel = null;
   },
@@ -266,8 +267,9 @@ SCENES.globos = {
       const o = m.ops[m.op]; SFX.ok(); this.menu = null;
       if (o === 'Seguir') return;
       if (o === 'Salir') { go('globosMenu'); return; }
+      if (o === 'Volver al puerto') { volverAlPuerto(this.pistaId, this.fase === 'fin' && this.gano); return; }
       if (o === 'Siguiente carrera') { const sig = ORDEN_GLOBO[ORDEN_GLOBO.indexOf(this.pistaId) + 1]; go('globos', { pista: sig }); return; }
-      this.enter({ pista: this.pistaId, etapa: this.etapa }); this.fase = 'cuenta'; this.tf = 0;
+      this.enter({ pista: this.pistaId, etapa: this.etapa, historia: this.historia }); this.fase = 'cuenta'; this.tf = 0;
     }
   },
   gas() { return inp.gas || inp.a; },
@@ -437,7 +439,7 @@ SCENES.globos = {
     ctx.restore(); ctx.imageSmoothingEnabled = false;
     // sombras, aros y globos, derechos en la pantalla
     this.dibujarAros(false);
-    const cosas = [{ x: yo.x, y: yo.y, img: IMG['c5_bombo' + this.etapa], alt: yo.alt, yo: true }];
+    const cosas = [{ x: yo.x, y: yo.y, img: IMG['c5_bombo' + this.etapa + '_t'] || IMG['c5_bombo' + this.etapa], alt: yo.alt, yo: true }];
     for (const r of this.rivs) { const [rx, ry] = this.pos(r.s, r.d); if (this.ve(rx, ry, 30)) cosas.push({ x: rx, y: ry, img: IMG[r.R.img], alt: 8 + Math.sin(T * 2 + r.bob) * 1.5, inflon: r.id === 'inflon' }); }
     for (const c of cosas) { c.s = this.scr(c.x, c.y); ctx.drawImage(this.sombra, Math.round(c.s[0] + c.alt * 0.4 - 11), Math.round(c.s[1] + 4)); }
     cosas.sort((a, b) => a.s[1] - b.s[1]);
@@ -571,6 +573,16 @@ SCENES.globos = {
     if (Math.floor(T * 2) % 2) drawTextCenter('A: largar', 160, y + 2, '#9fe0ff');
   },
 };
+
+// Carrera de la aventura (capítulo 5): se anota el resultado y se vuelve al puerto, donde sigue la historia
+function volverAlPuerto(pista, gano) {
+  if (E) {
+    const i = ORDEN_GLOBO.indexOf(pista);
+    if (gano && (E.f.ganadas || 0) === i) E.f.ganadas = i + 1;
+    E.f.vuelta = { pista, gano }; E.esc = 'gpuerto'; E.x = 120; E.dir = 1; guardarAv();
+  }
+  go('aventura');
+}
 
 // Menú de prueba de las carreras de globos (se entra con L1 + R1 en el título)
 SCENES.globosMenu = {

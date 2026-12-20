@@ -9,7 +9,7 @@
     'iony_contento', 'iony_riendo', 'iony_triste', 'mia_contento', 'mia_riendo', 'nico_contento', 'nico_riendo', 'nico_triste',
     'papa_contento', 'papa_riendo', 'papa_triste',
     'pinwi_contento', 'pinwi_riendo', 'pinwi_triste', 'monocromo_enojado', 'monocromo_contento', 'monocromo_riendo', 'vecina_contento', 'panadero_contento', 'tilo_contento', 'roco_enojado', 'roco_contento', 'sabio_contento', 'glaciar_contento', 'glaciar_enojado', 'glaciar_riendo', 'glaciar_sorprendido'];
-  const accs = ['anteojos', 'collar', 'estrellita', 'gorrito', 'mono', 'bufanda', 'orejeras', 'pompon', 'escarcha', 'boina', 'arcoiris', 'pintura', 'corazones', 'estrellas', 'sombrero'];
+  const accs = ['anteojos', 'collar', 'estrellita', 'gorrito', 'mono', 'bufanda', 'orejeras', 'pompon', 'escarcha', 'boina', 'arcoiris', 'pintura', 'corazones', 'estrellas', 'sombrero', 'antiparras', 'globitos'];
   const spr = ['pinwi', 'glaciar', 'pinguinito', 'aspas_amarilla', 'aspas_violeta', 'tempano', 'papa', 'doncacao', 'chip', 'nico', 'caro', 'mia', 'iony', 'coco', 'sapo', 'hierbas', 'bloque', 'bombon', 'destello', 'estrellita'];
   const L = [['fuente', A + 'fuente.png'], ['fondo_titulo', A + 'fondo_titulo.png'], ['cata', A + 'spr/cata_chica.png'],
              ['iconos', A + 'ui/iconos.png'], ['notas', A + 'ui/notas.png'], ['mapa_helado', A + 'ui/mapa_helado.png'], ['mapa_oceano', A + 'ui/mapa_oceano.png'], ['barquito', A + 'ui/barquito.png'], ['candado', A + 'ui/candado.png'], ['acc_s_mitones', A + 'spr/acc_mitones.png']];
@@ -29,5 +29,15 @@
   // capítulo 5: carreras de globos (carpeta c5)
   ['bombo1', 'bombo2', 'bombo3', 'bombo4', 'bombo5', 'r_sandia', 'r_pescado', 'r_mamaiz', 'r_inflon', 'pres_puerto', 'pres_jardines', 'pres_cometas', 'pres_torre', 'pres_nubes']
     .concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(k => 'borde' + k)).forEach(n => L.push(['c5_' + n, A + 'c5/' + n + '.png']));
-  loadAll(L).then(() => { goNow(location.hash === '#titulo' ? 'avTitulo' : location.hash === '#globos' ? 'globos' : 'presentacion'); requestAnimationFrame(frame); });
+  // capítulo 5: la historia de los globos (puerto, taller, personajes)
+  ['puerto', 'taller'].forEach(n => L.push(['fondo_g_' + n, A + 'c5/' + n + '.png']));
+  ['mapa', 'mamaiz', 'sandia', 'pescado', 'globo_sandia', 'globo_mamaiz', 'bombo_lado', 'trofeo', 'inflon'].forEach(n => L.push(['c5_' + n, A + 'c5/' + n + '.png']));
+  ['sandia_riendo', 'sandia_enojado', 'sandia_sorprendido', 'pescado_enojado', 'pescado_contento', 'pescado_triste', 'mamaiz_contento', 'mamaiz_triste', 'mamaiz_riendo',
+   'bombo_contento', 'bombo_triste', 'bombo_sorprendido', 'bombop_contento', 'bombop_triste', 'bombop_sorprendido', 'inflon_enojado', 'inflon_contento'].forEach(n => L.push(['cara_' + n, A + 'caras/' + n + '.png']));
+  // capítulo 6: la playa de noche y el rally de las estrellas (carpeta c6)
+  L.push(['fondo_e_playa', A + 'c6/playa.png']);
+  ['alfa', 'apagones', 'jefe', 'buggy_atras', 'buggy_lado', 'it_rocas', 'it_caja', 'it_caja_rota', 'it_barril', 'it_reja', 'it_cohete', 'it_laser', 'it_estrella', 'it_estrellita', 'it_mira', 'it_explosion']
+    .forEach(n => L.push(['c6_' + n, A + 'c6/' + n + '.png']));
+  ['alfa_contento', 'alfa_triste', 'alfa_riendo', 'jefeap_contento', 'jefeap_enojado'].forEach(n => L.push(['cara_' + n, A + 'caras/' + n + '.png']));
+  loadAll(L).then(() => { goNow(location.hash === '#titulo' ? 'avTitulo' : location.hash === '#globos' ? 'globos' : location.hash === '#rally' ? 'rally' : 'presentacion'); requestAnimationFrame(frame); });
 })();

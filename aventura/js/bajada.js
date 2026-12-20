@@ -2,7 +2,7 @@
 // ---------- Capítulo 4: la bajada del volcán, montada en Tilo, con Roco atrás ----------
 // Vista desde arriba (como el trineo): Cata baja, las cosas suben. Palanca a los costados para esquivar
 // lava y piedras. En los momentos grandes aparece un botón de color con un círculo que se cierra.
-// Choques: 1 = el huevo se tambalea, 2 = Roco se acerca muchísimo, 3 = cabezazo y se repite el tramo.
+// Choques: 1 y 2 = el huevo se tambalea, 3 = Roco se acerca muchísimo, 4 = cabezazo y se repite el tramo.
 const BAJ_TRAMOS = [
   { dur: 25, vel: 66, cada: 1.6, ventana: 2.3, qte: [4, 8.5, 13, 17.5, 22], txt: '¡Esquivá la lava con la palanca!' },
   { dur: 25, vel: 88, cada: 1.15, ventana: 1.75, qte: [3.5, 8, 12.5, 17, 21.5], txt: '¡Más rápido! ¡Roco no se cansa!' },
@@ -33,9 +33,9 @@ SCENES.bajada = {
     if (this.inv > 0) return;
     this.choques++; this.inv = 1.3; this.vx = (Math.random() < 0.5 ? -1 : 1) * 90;
     noise(now(), 0.25, 0.14, 500); SFX.bump();
-    if (this.choques === 1) { this.tambalea = 1.2; this.cartel = { txt: motivo + ' ¡El huevo se tambalea!', t: 1.8 }; }
-    if (this.choques === 2) { this.cartel = { txt: motivo + ' ¡Roco está cerquísima!', t: 2 }; tone(140, now(), 0.5, 'sawtooth', 0.08, null, 90); }
-    if (this.choques >= 3) { this.fase = 'cabezazo'; this.tf = 0; this.qte = null; tone(110, now(), 0.6, 'sawtooth', 0.1, null, 60); }
+    if (this.choques <= 2) { this.tambalea = 1.2; this.cartel = { txt: motivo + ' ¡El huevo se tambalea!', t: 1.8 }; }
+    if (this.choques === 3) { this.cartel = { txt: motivo + ' ¡Roco está cerquísima!', t: 2 }; tone(140, now(), 0.5, 'sawtooth', 0.08, null, 90); }
+    if (this.choques >= 4) { this.fase = 'cabezazo'; this.tf = 0; this.qte = null; tone(110, now(), 0.6, 'sawtooth', 0.1, null, 60); }
   },
   update(dt) {
     const tr = BAJ_TRAMOS[this.tramo];
@@ -61,8 +61,8 @@ SCENES.bajada = {
     const quiere = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
     this.vx += (quiere * 110 - this.vx) * Math.min(1, dt * 8);
     this.x = Math.max(BAJ_I + 10, Math.min(BAJ_D - 10, this.x + this.vx * dt));
-    // Roco: arriba, se acerca con 2 choques
-    const ry = this.choques >= 2 ? 46 : 14; this.rocoY += (ry - this.rocoY) * Math.min(1, dt * 2.5);
+    // Roco: arriba, se acerca con 3 choques
+    const ry = this.choques >= 3 ? 46 : 14; this.rocoY += (ry - this.rocoY) * Math.min(1, dt * 2.5);
     this.rocoX += (this.x - this.rocoX) * Math.min(1, dt * 1.2);
     // los botones de colores
     if (!this.qte && this.qi < tr.qte.length && this.tt >= tr.qte[this.qi]) {
@@ -161,7 +161,7 @@ SCENES.bajada = {
     // HUD: choques y camino
     panel(4, 4, 62, 16, 'rgba(40,20,10,0.8)', '#ffd23f');
     drawText('Choques', 7, 8, '#fff');
-    for (let i = 0; i < 3; i++) { ctx.fillStyle = i < this.choques ? '#e8463a' : '#5a4a3a'; ctx.fillRect(4 + 62 + 3 + i * 6, 6, 5, 12); }
+    for (let i = 0; i < 4; i++) { ctx.fillStyle = i < this.choques ? '#e8463a' : '#5a4a3a'; ctx.fillRect(4 + 62 + 3 + i * 6, 6, 5, 12); }
     panel(W - 84, 4, 80, 16, 'rgba(40,20,10,0.8)', '#ffd23f');
     const prog = (this.tramo + Math.min(1, this.tt / BAJ_TRAMOS[this.tramo].dur)) / BAJ_TRAMOS.length;
     ctx.fillStyle = '#8a7a6a'; ctx.fillRect(W - 78, 11, 66, 2); ctx.fillStyle = '#e85a1a'; ctx.fillRect(W - 14, 9, 6, 6);

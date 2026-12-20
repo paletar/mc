@@ -338,45 +338,80 @@ Object.assign(SONGS, {
           'E5:0.5 E5:0.5 E5:1 E5:0.5 E5:0.5 E5:1 E5:0.5 E5:0.5 A5:1 B5:1 C#6:1', 'E5:0.5 E5:0.5 E5:1 C#6:1 B5:1 G#5:1 E5:1 R:2'],
     ch: [['A2', 'E3'], ['A2', 'E3'], ['A2', 'E3'], ['E2', 'B2']] },
   // Grieg, "En la gruta del rey de la montaña" (1875): la Isla de los Dinosaurios y las persecuciones
-  dinos: { e: 0.17, lead: 'triangle', vol: 0.12, corto: true,
+  dinos: { e: 0.17, lead: 'triangle', vol: 0.12, corto: true, crece: 0.07,
     mel: ['B4:1 C#5:1 D5:1 E5:1 F#5:1 D5:1 F#5:2', 'F5:1 C#5:1 F5:2 E5:1 C5:1 E5:2', 'B4:1 C#5:1 D5:1 E5:1 F#5:1 D5:1 F#5:1 B5:1', 'A5:1 F#5:1 D5:1 F#5:1 A5:4',
           'F#5:1 G#5:1 A#5:1 B5:1 C#6:1 A#5:1 C#6:2', 'D6:1 A#5:1 D6:2 C#6:1 A#5:1 C#6:2', 'F#5:1 G#5:1 A#5:1 B5:1 C#6:1 A#5:1 C#6:1 F#6:1', 'E6:1 C#6:1 A#5:1 C#6:1 E6:4'],
     ch: [['B2', 'F#3'], ['B2', 'F#3'], ['B2', 'F#3'], ['B2', 'F#3'], ['F#2', 'C#3'], ['F#2', 'C#3'], ['F#2', 'C#3'], ['F#2', 'C#3']] },
 });
-let song = null, nextBar = 0, barIdx = 0, pausaMusica = 0;
+let song = null, nextBar = 0, barIdx = 0, pausaMusica = 0, vuelta = 0;
 function playSong(name) {
   window.tempoMul = 1;
   audioInit();
   if (!AC) return;
   if (song === SONGS[name]) return;
-  song = SONGS[name] || null; barIdx = 0; pausaMusica = 0; nextBar = AC.currentTime + 0.08;
+  song = SONGS[name] || null; barIdx = 0; pausaMusica = 0; vuelta = 0; nextBar = AC.currentTime + 0.08;
 }
 function stopSong() { song = null; }
+// Una nota con filtro (para la voz de "metales", más suave que un serrucho pelado)
+function toneF(freq, t, dur, type, vol, dest, corte) {
+  if (!AC) return;
+  const o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); f.type = 'lowpass'; f.frequency.value = corte;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.02);
+  g.gain.setValueAtTime(vol, t + Math.max(0.03, dur - 0.04)); g.gain.linearRampToValueAtTime(0, t + dur);
+  o.connect(f); f.connect(g); g.connect(dest || master); o.start(t); o.stop(t + dur + 0.02);
+}
+function pluck(freq, t, vol, dest) {   // bajo punteado, tipo pizzicato
+  if (!AC) return;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'triangle'; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+  o.connect(g); g.connect(dest || master); o.start(t); o.stop(t + 0.3);
+}
+// La melodía de cada vuelta cambia de instrumento: 0 = el de la canción, 1 = flauta, 2 = metales.
+function notaMelodia(n, t, d) {
+  const f = NOTE(n), inst = song.solo ? 0 : vuelta % 3, v = song.vol * volVuelta();
+  if (inst === 1) { tone(f, t, d * 0.92, 'sine', v * 1.5, musicGain); tone(f * 2, t, d * 0.8, 'sine', v * 0.18, musicGain); return; }
+  if (inst === 2) { toneF(f, t, d * 0.9, 'sawtooth', v * 0.9, musicGain, 1500); return; }
+  if (song.lead === 'square') { tone(f, t, d * 0.9, 'triangle', v * 1.7, musicGain); tone(f * 1.003, t, d * 0.85, 'square', v * 0.22, musicGain); }
+  else tone(f, t, d * (song.corto ? 0.6 : 0.9), song.lead, v, musicGain);
+}
+// Las canciones que "crecen" (song.crece) van un poco más rápido y fuerte en cada vuelta y después vuelven a empezar tranquilas.
+const VUELTAS_CRECE = 4;
+function pasoCrece() { return song.crece ? vuelta % VUELTAS_CRECE : 0; }
+function volVuelta() { return 1 + pasoCrece() * 0.1; }
 function scheduleMusic() {
   if (!AC || !song) return;
   while (nextBar < AC.currentTime + 0.5) {
-    const t0 = nextBar, E = song.e / (window.tempoMul || 1), bar = song.bar || 8;
+    const t0 = nextBar, E = song.e / (window.tempoMul || 1) / (1 + pasoCrece() * (song.crece || 0)), bar = song.bar || 8;
     // después de cada vuelta completa, un respiro de 2 compases solo con el bajo, para que no canse
     const respiro = song.respiro !== false && pausaMusica > 0;
+    const rica = vuelta > 0 && !respiro;   // desde la segunda vuelta se suman instrumentos
     let t = t0;
     if (!respiro) for (const tok of song.mel[barIdx].split(' ')) {
       const [n, l] = tok.split(':'); const d = (+l) * E;
-      if (n !== 'R') {
-        if (song.lead === 'square') { tone(NOTE(n), t, d * 0.9, 'triangle', song.vol * 1.7, musicGain); tone(NOTE(n) * 1.003, t, d * 0.85, 'square', song.vol * 0.22, musicGain); }
-        else tone(NOTE(n), t, d * (song.corto ? 0.6 : 0.9), song.lead, song.vol, musicGain);
-      }
+      if (n !== 'R') notaMelodia(n, t, d);
       t += d;
     }
     const ch = song.ch[barIdx % song.ch.length], r = ch[0], f = ch[1], v = respiro ? 0.08 : 0.14;
     if (song.vals) { tone(NOTE(r), t0, 2 * E * 0.9, 'triangle', v, musicGain); for (const k of [2, 4]) for (const nn of ch.slice(1)) tone(NOTE(nn), t0 + k * E, 2 * E * 0.7, 'triangle', v * 0.55, musicGain); }
     else for (let i = 0; i < bar / 2; i++) tone(NOTE(i % 2 ? f : r), t0 + i * 2 * E, 2 * E * 0.85, 'triangle', v, musicGain);
+    if (rica) {
+      // segunda voz: un colchón suave con el acorde, una octava arriba del bajo
+      const fr = NOTE(r) * 2, ff = NOTE(f) * 2;
+      tone(fr, t0, bar * E * 0.95, 'sine', 0.03, musicGain); tone(ff, t0, bar * E * 0.95, 'sine', 0.025, musicGain);
+      // bajo punteado en los contratiempos
+      if (!song.vals) for (let i = 0; i < bar / 2; i++) pluck(NOTE(i % 2 ? r : f) * 2, t0 + (i * 2 + 1) * E, 0.05, musicGain);
+      // timbales al empezar cada frase (cada 4 compases), en las canciones con batería
+      if ((song.drums || song.crece) && barIdx % 4 === 0) { tone(NOTE(r), t0, 0.45, 'sine', 0.16, musicGain, NOTE(r) * 0.7); noise(t0, 0.18, 0.025, 120, musicGain); }
+    }
     if (song.drums && !respiro) for (let i = 0; i < bar; i++) {
       if (i % 4 === 0) noise(t0 + i * E, 0.1, 0.06, 200, musicGain);
       else if (i % 2 === 1) noise(t0 + i * E, 0.025, 0.018, 6000, musicGain);
     }
     nextBar = t0 + bar * E;
     if (respiro) pausaMusica--;
-    else { barIdx = (barIdx + 1) % song.mel.length; if (barIdx === 0) pausaMusica = 2; }
+    else { barIdx = (barIdx + 1) % song.mel.length; if (barIdx === 0) { pausaMusica = 2; vuelta++; } }
   }
 }
 

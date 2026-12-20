@@ -17,7 +17,7 @@ function ropaNormal(r) {   // pasa la ropa de partidas viejas al formato nuevo
 // Ropa y accesorios que se ganan en cada capítulo. Al entrar a un capítulo, Cata recibe todo lo de los
 // anteriores aunque la partida guardada se haya perdido (por ejemplo, si se desinstaló la app).
 const ACC_CAP = { 1: ['anteojos', 'collar', 'remeras', 'estrellita', 'mono', 'gorrito'], 2: ['bufanda', 'mitones', 'escarcha', 'remeras', 'pompon', 'orejeras'],
-                  3: ['corazones', 'pintura', 'boina'], 4: ['sombrero', 'estrellas'] };
+                  3: ['corazones', 'pintura', 'boina'], 4: ['sombrero', 'estrellas'], 5: ['antiparras', 'globitos'] };
 function sumarAnteriores(e) {
   for (let c = 1; c < (e.cap || 1); c++) for (const a of ACC_CAP[c] || []) if (!e.acc.includes(a)) e.acc.push(a);
   return e;
@@ -39,6 +39,12 @@ function nuevoEstado(cap = 1) {
     const c3 = cargarAv(3) || cargarAv(2) || cargarAv(1);
     Object.assign(e, { esc: 'dcubierta', x: 60, mel: ['luz', 'derretir', 'viento'], items: ['caracola', 'brujula3', 'libreta'], f: { caracola: true, zarpo: true, huesos: [] } });
     if (c3) { e.acc = (c3.acc || []).slice(); e.ropa = ropaNormal(c3.ropa); }
+  }
+  if (cap >= 5) {   // arranca con lo que trae del capítulo anterior que haya
+    let ant = null; for (let c = cap - 1; c >= 1 && !ant; c--) ant = cargarAv(c);
+    const frag = ['', 'brujula', 'brujula2', 'brujula3', 'brujula4', 'brujula5'][cap - 1];
+    Object.assign(e, { esc: cap === 5 ? 'gcubierta' : 'ecubierta', x: 60, mel: ['luz', 'derretir', 'viento', 'cuna'], items: ['caracola', frag, 'libreta'], f: { caracola: true, zarpo: true } });
+    if (ant) { e.acc = (ant.acc || []).slice(); e.ropa = ropaNormal(ant.ropa); }
   }
   return sumarAnteriores(e);
 }
@@ -197,8 +203,8 @@ function ganarAcc(id) {
   if (id === 'mitones') r.mitones = true;
   if (['collar', 'bufanda', 'arcoiris'].includes(id)) r.cuello = id;
   if (['estrellita', 'escarcha', 'pintura'].includes(id)) r.mejilla = id;
-  if (['mono', 'gorrito', 'orejeras', 'pompon', 'boina', 'sombrero'].includes(id)) r.cabeza = id;
-  if (['corazones', 'estrellas'].includes(id)) r.aros = id;
+  if (['mono', 'gorrito', 'orejeras', 'pompon', 'boina', 'sombrero', 'antiparras'].includes(id)) r.cabeza = id;
+  if (['corazones', 'estrellas', 'globitos'].includes(id)) r.aros = id;
   guardarAv();
 }
 
@@ -854,9 +860,9 @@ SCENES.vestidor = {
   filas() {
     const R = [{ k: 'pan', n: 'Pañuelo', ops: PANUELOS.map(p => p[0]) }];
     R.push({ k: 'rem', n: 'Remera', ops: E.acc.includes('remeras') ? REMERAS.map(p => p[0]) : ['Celeste'], nota: E.acc.includes('remeras') ? '' : 'Hay más en el baúl' });
-    const CORTO = { mono: 'Moño', gorrito: 'Gorrito', orejeras: 'Orejeras', pompon: 'Pompón', collar: 'Collar', bufanda: 'Bufanda', estrellita: 'Estrellita', escarcha: 'Escarcha', pintura: 'Pintura', boina: 'Boina', arcoiris: 'Arcoíris', corazones: 'Corazón', sombrero: 'Sombrero', estrellas: 'Estrellita' };
+    const CORTO = { mono: 'Moño', gorrito: 'Gorrito', orejeras: 'Orejeras', pompon: 'Pompón', collar: 'Collar', bufanda: 'Bufanda', estrellita: 'Estrellita', escarcha: 'Escarcha', pintura: 'Pintura', boina: 'Boina', arcoiris: 'Arcoíris', corazones: 'Corazón', sombrero: 'Sombrero', estrellas: 'Estrellita', antiparras: 'Antiparras', globitos: 'Globito' };
     if (E.acc.includes('anteojos')) R.push({ k: 'anteojos', n: 'Anteojos', ops: ['No', 'Sí'] });
-    for (const [k, n, lista] of [['mejilla', 'Cachete', ['estrellita', 'escarcha', 'pintura']], ['cabeza', 'Cabeza', ['mono', 'gorrito', 'orejeras', 'pompon', 'boina', 'sombrero']], ['cuello', 'Cuello', ['collar', 'bufanda', 'arcoiris']], ['aros', 'Aritos', ['corazones', 'estrellas']]]) {
+    for (const [k, n, lista] of [['mejilla', 'Cachete', ['estrellita', 'escarcha', 'pintura']], ['cabeza', 'Cabeza', ['mono', 'gorrito', 'orejeras', 'pompon', 'boina', 'sombrero', 'antiparras']], ['cuello', 'Cuello', ['collar', 'bufanda', 'arcoiris']], ['aros', 'Aritos', ['corazones', 'estrellas', 'globitos']]]) {
       const tiene = lista.filter(a => E.acc.includes(a));
       if (tiene.length) R.push({ k, n, ops: ['Nada'].concat(tiene.map(a => CORTO[a])), vals: [''].concat(tiene) });
     }
@@ -918,8 +924,8 @@ SCENES.vestidor = {
 };
 
 // ---------- Título: elegir capítulo ----------
-const CAPITULOS = [{ n: 1, t: 'La Isla de Chocolate' }, { n: 2, t: 'La Isla de Helado' }, { n: 3, t: 'La Isla Arcoíris' }, { n: 4, t: 'La Isla de los Dinosaurios' }];
-const VERSION = 'v2.1.2';
+const CAPITULOS = [{ n: 1, t: 'La Isla de Chocolate' }, { n: 2, t: 'La Isla de Helado' }, { n: 3, t: 'La Isla Arcoíris' }, { n: 4, t: 'La Isla de los Dinosaurios' }, { n: 5, t: 'La Isla de los Globos' }, { n: 6, t: 'La Isla de las Estrellas' }];
+const VERSION = 'v2.1.3';
 const CARRERAS_PRUEBA = false;   // la prueba de carreras (Dustline): oculta, es una sorpresa para Cata
 SCENES.avTitulo = {
   enter() { this.t = 0; this.op = this.op || 0; playSong('titulo'); },
@@ -948,7 +954,7 @@ SCENES.avTitulo = {
 // ---------- Elegir capítulo en el mapa del océano (el del primer juego) ----------
 const ISLAS_MAPA = [
   { n: 'Isla de Chocolate', x: 62, y: 52, cap: 1 }, { n: 'Isla de Helado', x: 143, y: 55, cap: 2 }, { n: 'Isla Arcoíris', x: 213, y: 55, cap: 3 },
-  { n: 'Isla de los Dinosaurios', x: 50, y: 97, cap: 4 }, { n: 'Isla de los Globos', x: 193, y: 97 }, { n: 'Isla de las Estrellas', x: 128, y: 103 },
+  { n: 'Isla de los Dinosaurios', x: 50, y: 97, cap: 4 }, { n: 'Isla de los Globos', x: 193, y: 97, cap: 5 }, { n: 'Isla de las Estrellas', x: 128, y: 103, cap: 6 },
   { n: 'Isla Musical', x: 70, y: 147 }, { n: 'Isla Tortuga', x: 140, y: 150 }, { n: 'Isla de Cristal', x: 273, y: 100 },
   { n: 'Isla de las Nubes', x: 222, y: 150 }];
 const capListo = is => !!is.cap && !!CAPS[is.cap];
