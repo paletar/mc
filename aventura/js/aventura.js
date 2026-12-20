@@ -8,7 +8,7 @@
 let E = null;
 const avKey = cap => cap > 1 ? 'cata.aventura' + cap : 'cata.aventura';
 function ropaNormal(r) {   // pasa la ropa de partidas viejas al formato nuevo
-  r = Object.assign({ pan: 0, rem: 0, anteojos: false, cabeza: '', cuello: '', mejilla: '', mitones: false, aros: '' }, r || {});
+  r = Object.assign({ pan: 0, rem: 0, anteojos: false, cabeza: '', cuello: '', mejilla: '', mitones: false, aros: '', notita: false }, r || {});
   if (r.collar === true) r.cuello = 'collar';
   if (r.estrellita === true) r.mejilla = 'estrellita';
   delete r.collar; delete r.estrellita;
@@ -17,7 +17,7 @@ function ropaNormal(r) {   // pasa la ropa de partidas viejas al formato nuevo
 // Ropa y accesorios que se ganan en cada capítulo. Al entrar a un capítulo, Cata recibe todo lo de los
 // anteriores aunque la partida guardada se haya perdido (por ejemplo, si se desinstaló la app).
 const ACC_CAP = { 1: ['anteojos', 'collar', 'remeras', 'estrellita', 'mono', 'gorrito'], 2: ['bufanda', 'mitones', 'escarcha', 'remeras', 'pompon', 'orejeras'],
-                  3: ['corazones', 'pintura', 'boina'], 4: ['sombrero', 'estrellas'], 5: ['antiparras', 'globitos'] };
+                  3: ['corazones', 'pintura', 'boina'], 4: ['sombrero', 'estrellas'], 5: ['antiparras', 'globitos'], 7: ['clavesol', 'notita'] };
 function sumarAnteriores(e) {
   for (let c = 1; c < (e.cap || 1); c++) for (const a of ACC_CAP[c] || []) if (!e.acc.includes(a)) e.acc.push(a);
   return e;
@@ -42,8 +42,8 @@ function nuevoEstado(cap = 1) {
   }
   if (cap >= 5) {   // arranca con lo que trae del capítulo anterior que haya
     let ant = null; for (let c = cap - 1; c >= 1 && !ant; c--) ant = cargarAv(c);
-    const frag = ['', 'brujula', 'brujula2', 'brujula3', 'brujula4', 'brujula5'][cap - 1];
-    Object.assign(e, { esc: cap === 5 ? 'gcubierta' : 'ecubierta', x: 60, mel: ['luz', 'derretir', 'viento', 'cuna'], items: ['caracola', frag, 'libreta'], f: { caracola: true, zarpo: true } });
+    const frag = ['', 'brujula', 'brujula2', 'brujula3', 'brujula4', 'brujula5', 'brujula6', 'brujula7', 'brujula8', 'brujula9'][cap - 1];
+    Object.assign(e, { esc: { 5: 'gcubierta', 6: 'ecubierta', 7: 'tcubierta' }[cap] || 'ecubierta', x: 60, mel: ['luz', 'derretir', 'viento', 'cuna'], items: ['caracola', frag, 'libreta'], f: { caracola: true, zarpo: true } });
     if (ant) { e.acc = (ant.acc || []).slice(); e.ropa = ropaNormal(ant.ropa); }
   }
   return sumarAnteriores(e);
@@ -174,6 +174,7 @@ function capasAcc(pref) {
   if (r.mejilla) L.push(pref + r.mejilla);
   if (r.aros) L.push(pref + r.aros);
   if (r.mitones) L.push(pref + 'mitones');
+  if (r.notita) L.push(pref + 'notita');
   if (r.anteojos) L.push(pref + 'anteojos');
   if (r.cabeza) L.push(pref + r.cabeza);
   return L;
@@ -201,8 +202,9 @@ function ganarAcc(id) {
   const r = E.ropa;
   if (id === 'anteojos') r.anteojos = true;
   if (id === 'mitones') r.mitones = true;
+  if (id === 'notita') r.notita = true;
   if (['collar', 'bufanda', 'arcoiris'].includes(id)) r.cuello = id;
-  if (['estrellita', 'escarcha', 'pintura'].includes(id)) r.mejilla = id;
+  if (['estrellita', 'escarcha', 'pintura', 'clavesol'].includes(id)) r.mejilla = id;
   if (['mono', 'gorrito', 'orejeras', 'pompon', 'boina', 'sombrero', 'antiparras'].includes(id)) r.cabeza = id;
   if (['corazones', 'estrellas', 'globitos'].includes(id)) r.aros = id;
   guardarAv();
@@ -793,11 +795,15 @@ SCENES.aventura = {
     if (inp.left) mv = -1; else if (inp.right) mv = 1;
     if (mv) {
       cata.dir = mv; cata.anim = 'c'; cata.x += mv * 62 * dt;
-      const L = esc.xmin != null ? esc.xmin : 6, R = esc.xmax != null ? esc.xmax : 314;
+      const val = v => typeof v === 'function' ? v() : v;
+      const L = esc.xmin != null ? val(esc.xmin) : 6, R = esc.xmax != null ? val(esc.xmax) : 314;
       if (cata.x < L || cata.x > R) {
         const lado = cata.x < L ? 'izq' : 'der', s = esc.salidas && esc.salidas[lado];
         cata.x = Math.max(L, Math.min(R, cata.x)); cata.anim = 'q';
-        if (s) {
+        // una pared en el medio (un pozo, un abismo): no es la salida
+        const pared = typeof (lado === 'izq' ? esc.xmin : esc.xmax) === 'function' && (lado === 'izq' ? L > 40 : R < 280);
+        if (pared) { if (esc.pared && !(cata.paredT > 0)) { cata.paredT = 3; correr(decir(esc.pared)); } }
+        else if (s) {
           if (s.si && !s.si()) { cata.x += lado === 'izq' ? 10 : -10; correr(decir(s.no)); }
           else correr(function* () { if (s.guion) yield* s.guion(); yield IR(s.a, s.x, s.dir || (lado === 'izq' ? -1 : 1)); });
         }
@@ -805,6 +811,7 @@ SCENES.aventura = {
       if (esc.nieve && (!huellas.length || Math.abs(huellas[huellas.length - 1].x - cata.x) > 5)) huellas.push({ x: cata.x - 1, t: 0 });
       cata.quieto = 0; cata.mira = 0;
     } else {
+      if (cata.paredT > 0) cata.paredT -= dt;
       cata.anim = 'q'; cata.quieto = (cata.quieto || 0) + dt;
       const ciclo = (cata.quieto - 5) % 6;
       cata.mira = cata.quieto > 5 && ciclo > 2 && ciclo < 3.5 ? -cata.dir : 0;   // si se queda quieta, mira para el otro lado
@@ -860,13 +867,14 @@ SCENES.vestidor = {
   filas() {
     const R = [{ k: 'pan', n: 'Pañuelo', ops: PANUELOS.map(p => p[0]) }];
     R.push({ k: 'rem', n: 'Remera', ops: E.acc.includes('remeras') ? REMERAS.map(p => p[0]) : ['Celeste'], nota: E.acc.includes('remeras') ? '' : 'Hay más en el baúl' });
-    const CORTO = { mono: 'Moño', gorrito: 'Gorrito', orejeras: 'Orejeras', pompon: 'Pompón', collar: 'Collar', bufanda: 'Bufanda', estrellita: 'Estrellita', escarcha: 'Escarcha', pintura: 'Pintura', boina: 'Boina', arcoiris: 'Arcoíris', corazones: 'Corazón', sombrero: 'Sombrero', estrellas: 'Estrellita', antiparras: 'Antiparras', globitos: 'Globito' };
+    const CORTO = { mono: 'Moño', gorrito: 'Gorrito', orejeras: 'Orejeras', pompon: 'Pompón', collar: 'Collar', bufanda: 'Bufanda', estrellita: 'Estrellita', escarcha: 'Escarcha', pintura: 'Pintura', boina: 'Boina', arcoiris: 'Arcoíris', corazones: 'Corazón', sombrero: 'Sombrero', estrellas: 'Estrellita', antiparras: 'Antiparras', globitos: 'Globito', clavesol: 'Corazón musical' };
     if (E.acc.includes('anteojos')) R.push({ k: 'anteojos', n: 'Anteojos', ops: ['No', 'Sí'] });
-    for (const [k, n, lista] of [['mejilla', 'Cachete', ['estrellita', 'escarcha', 'pintura']], ['cabeza', 'Cabeza', ['mono', 'gorrito', 'orejeras', 'pompon', 'boina', 'sombrero', 'antiparras']], ['cuello', 'Cuello', ['collar', 'bufanda', 'arcoiris']], ['aros', 'Aritos', ['corazones', 'estrellas', 'globitos']]]) {
+    for (const [k, n, lista] of [['mejilla', 'Cachete', ['estrellita', 'escarcha', 'pintura', 'clavesol']], ['cabeza', 'Cabeza', ['mono', 'gorrito', 'orejeras', 'pompon', 'boina', 'sombrero', 'antiparras']], ['cuello', 'Cuello', ['collar', 'bufanda', 'arcoiris']], ['aros', 'Aritos', ['corazones', 'estrellas', 'globitos']]]) {
       const tiene = lista.filter(a => E.acc.includes(a));
       if (tiene.length) R.push({ k, n, ops: ['Nada'].concat(tiene.map(a => CORTO[a])), vals: [''].concat(tiene) });
     }
     if (E.acc.includes('mitones')) R.push({ k: 'mitones', n: 'Mitones', ops: ['No', 'Sí'] });
+    if (E.acc.includes('notita')) R.push({ k: 'notita', n: 'Notita', ops: ['No', 'Sí'] });
     R.push({ k: 'listo', n: 'Listo', ops: [] });
     return R;
   },
@@ -924,8 +932,8 @@ SCENES.vestidor = {
 };
 
 // ---------- Título: elegir capítulo ----------
-const CAPITULOS = [{ n: 1, t: 'La Isla de Chocolate' }, { n: 2, t: 'La Isla de Helado' }, { n: 3, t: 'La Isla Arcoíris' }, { n: 4, t: 'La Isla de los Dinosaurios' }, { n: 5, t: 'La Isla de los Globos' }, { n: 6, t: 'La Isla de las Estrellas' }];
-const VERSION = 'v2.1.3';
+const CAPITULOS = [{ n: 1, t: 'La Isla de Chocolate' }, { n: 2, t: 'La Isla de Helado' }, { n: 3, t: 'La Isla Arcoíris' }, { n: 4, t: 'La Isla de los Dinosaurios' }, { n: 5, t: 'La Isla de los Globos' }, { n: 6, t: 'La Isla de las Estrellas' }, { n: 7, t: 'La Isla Musical' }];
+const VERSION = 'v2.1.4';
 const CARRERAS_PRUEBA = false;   // la prueba de carreras (Dustline): oculta, es una sorpresa para Cata
 SCENES.avTitulo = {
   enter() { this.t = 0; this.op = this.op || 0; playSong('titulo'); },
@@ -955,7 +963,7 @@ SCENES.avTitulo = {
 const ISLAS_MAPA = [
   { n: 'Isla de Chocolate', x: 62, y: 52, cap: 1 }, { n: 'Isla de Helado', x: 143, y: 55, cap: 2 }, { n: 'Isla Arcoíris', x: 213, y: 55, cap: 3 },
   { n: 'Isla de los Dinosaurios', x: 50, y: 97, cap: 4 }, { n: 'Isla de los Globos', x: 193, y: 97, cap: 5 }, { n: 'Isla de las Estrellas', x: 128, y: 103, cap: 6 },
-  { n: 'Isla Musical', x: 70, y: 147 }, { n: 'Isla Tortuga', x: 140, y: 150 }, { n: 'Isla de Cristal', x: 273, y: 100 },
+  { n: 'Isla Musical', x: 70, y: 147, cap: 7 }, { n: 'Isla Tortuga', x: 140, y: 150 }, { n: 'Isla de Cristal', x: 273, y: 100 },
   { n: 'Isla de las Nubes', x: 222, y: 150 }];
 const capListo = is => !!is.cap && !!CAPS[is.cap];
 let mapaIsla = 0;

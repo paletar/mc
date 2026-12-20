@@ -9,7 +9,7 @@
     'iony_contento', 'iony_riendo', 'iony_triste', 'mia_contento', 'mia_riendo', 'nico_contento', 'nico_riendo', 'nico_triste',
     'papa_contento', 'papa_riendo', 'papa_triste',
     'pinwi_contento', 'pinwi_riendo', 'pinwi_triste', 'monocromo_enojado', 'monocromo_contento', 'monocromo_riendo', 'vecina_contento', 'panadero_contento', 'tilo_contento', 'roco_enojado', 'roco_contento', 'sabio_contento', 'glaciar_contento', 'glaciar_enojado', 'glaciar_riendo', 'glaciar_sorprendido'];
-  const accs = ['anteojos', 'collar', 'estrellita', 'gorrito', 'mono', 'bufanda', 'orejeras', 'pompon', 'escarcha', 'boina', 'arcoiris', 'pintura', 'corazones', 'estrellas', 'sombrero', 'antiparras', 'globitos'];
+  const accs = ['anteojos', 'collar', 'estrellita', 'gorrito', 'mono', 'bufanda', 'orejeras', 'pompon', 'escarcha', 'boina', 'arcoiris', 'pintura', 'corazones', 'estrellas', 'sombrero', 'antiparras', 'globitos', 'clavesol', 'notita'];
   const spr = ['pinwi', 'glaciar', 'pinguinito', 'aspas_amarilla', 'aspas_violeta', 'tempano', 'papa', 'doncacao', 'chip', 'nico', 'caro', 'mia', 'iony', 'coco', 'sapo', 'hierbas', 'bloque', 'bombon', 'destello', 'estrellita'];
   const L = [['fuente', A + 'fuente.png'], ['fondo_titulo', A + 'fondo_titulo.png'], ['cata', A + 'spr/cata_chica.png'],
              ['iconos', A + 'ui/iconos.png'], ['notas', A + 'ui/notas.png'], ['mapa_helado', A + 'ui/mapa_helado.png'], ['mapa_oceano', A + 'ui/mapa_oceano.png'], ['barquito', A + 'ui/barquito.png'], ['candado', A + 'ui/candado.png'], ['acc_s_mitones', A + 'spr/acc_mitones.png']];
@@ -39,5 +39,10 @@
   ['alfa', 'apagones', 'jefe', 'buggy_atras', 'buggy_lado', 'it_rocas', 'it_caja', 'it_caja_rota', 'it_barril', 'it_reja', 'it_cohete', 'it_laser', 'it_estrella', 'it_estrellita', 'it_mira', 'it_explosion']
     .forEach(n => L.push(['c6_' + n, A + 'c6/' + n + '.png']));
   ['alfa_contento', 'alfa_triste', 'alfa_riendo', 'jefeap_contento', 'jefeap_enojado'].forEach(n => L.push(['cara_' + n, A + 'caras/' + n + '.png']));
+  // capítulo 7: el templo musical (carpeta c7)
+  ['entrada', 'puerta', 'trampilla', 'trampa', 'cofre', 'puente', 'estatuas', 'piedra', 'guardian'].forEach(n => L.push(['fondo_t_' + n, A + 'c7/' + n + '.png']));
+  ['estatua', 'estatua_canta', 'puerta_c', 'puerta_a', 'cofre', 'maceta', 'enredadera', 'piedra', 'canica', 'tabla', 'guardian'].forEach(n => L.push(['c7_' + n, A + 'c7/o_' + n + '.png']));
+  L.push(['chip_vendado', A + 'spr/chip_vendado.png']);
+  ['chip_dolor', 'chip_aliviado', 'chip_empuja', 'chip_asustado'].forEach(n => L.push(['cara_' + n, A + 'caras/' + n + '.png']));
   loadAll(L).then(() => { goNow(location.hash === '#titulo' ? 'avTitulo' : location.hash === '#globos' ? 'globos' : location.hash === '#rally' ? 'rally' : 'presentacion'); requestAnimationFrame(frame); });
 })();
