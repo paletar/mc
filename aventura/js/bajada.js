@@ -172,12 +172,12 @@ SCENES.bajada = {
       drawTextCenter('¡A escapar de Roco!', 160, 36, '#ffd23f');
       drawTextCenter('Palanca a los costados: esquivar', 160, 52, '#fff');
       drawTextCenter('la lava y las piedras.', 160, 63, '#fff');
-      drawTextCenter('Cuando aparezca un botón de color,', 160, 79, '#fff');
+      drawTextCenter('Si aparece un botón de color,', 160, 79, '#fff');
       drawTextCenter('¡apretalo rápido!', 160, 90, '#fff');
       BOTONES.forEach((b, i) => { const x = 100 + i * 40; ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(x, 116, 9, 0, 7); ctx.fill(); drawTextCenter(b.letra, x, 113, '#fff', 1, '#28180f'); });
     }
     if (this.fase === 'entreTramos') { panel(80, 60, 160, 30, 'rgba(40,20,10,0.92)', '#ffd23f'); drawTextCenter('¡Muy bien!', 160, 66, '#9dffa0'); drawTextCenter('Tramo ' + (this.tramo + 1) + ' de 3', 160, 78, '#fff'); }
-    if (this.fase === 'cabezazo') { ctx.fillStyle = `rgba(255,255,255,${Math.max(0, 0.6 - this.tf)})`; ctx.fillRect(0, 0, W, H); panel(10, 60, 300, 30, 'rgba(40,20,10,0.92)', '#e8463a'); drawTextCenter('¡PUM! Roco los alcanzó de un cabezazo.', 160, 66, '#fff'); drawTextCenter('Vuelven al principio del tramo.', 160, 78, '#ffd23f'); }
+    if (this.fase === 'cabezazo') { ctx.fillStyle = `rgba(255,255,255,${Math.max(0, 0.6 - this.tf)})`; ctx.fillRect(0, 0, W, H); panel(10, 60, 300, 30, 'rgba(40,20,10,0.92)', '#e8463a'); drawTextCenter('¡PUM! ¡Roco los alcanzó!', 160, 66, '#fff'); drawTextCenter('Vuelven al principio del tramo.', 160, 78, '#ffd23f'); }
     if (this.fase === 'fin') { panel(40, 60, 240, 30, 'rgba(40,20,10,0.92)', '#e8463a'); drawTextCenter('¡El borde del cráter!', 160, 66, '#ffd23f'); drawTextCenter('No hay para dónde escapar...', 160, 78, '#fff'); }
   }
 };

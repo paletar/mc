@@ -136,7 +136,7 @@ ESC.dclaro = {
         yield D('cata', 'riendo', '¡Tengo los diez! A ver dónde va cada uno...');
         go('esqueleto'); yield ESPERA(1);
       } },
-    { id: 'tilo', act: 'tilo', n: 'Tilo', y: 124, a: function* () {
+    { id: 'tilo', act: 'tilo', n: 'Tilo', y: 124, si: () => !!ACT.tilo, a: function* () {
         if (F('armado')) { yield D('tilo', 'contento', '¡El nido está arriba del volcán! El camino sale de la pradera.'); return; }
         const falta = Object.keys(HUESOS).filter(k => !tieneH(k));
         const dicho = { craneo: 'Las cuevas del bosque son oscurísimas. ¡Yo ahí no entro sin luz!', costillas: 'Las gaviotas del acantilado ven todo desde arriba.',
@@ -144,6 +144,7 @@ ESC.dclaro = {
           cola1: 'En el bosque hay una roca enorme. ¡Nadie la puede mover!', cola2: 'En la cueva del eco hay una cornisa altísima.',
           cuello: 'El dinosaurio glotón de la pradera está mordiendo algo...', pata_del2: 'Los pajaritos del lago saben un montón de cosas.',
           pata_tras2: 'En la selva tupida me pierdo siempre. ¡Todos los caminos son iguales!', cadera: 'El Tricerátops Sabio de la pradera guarda algo.' };
+        if (!falta.length) { yield D('tilo', 'contento', '¡Tenés los diez huesos! ¡Vamos a la losa, a armar al Gran Abuelo!'); return; }
         yield D('tilo', 'contento', `¡Ya tenés ${nh()} de 10! ` + dicho[falta[Math.floor(Math.random() * falta.length)]]);
       } },
   ],
@@ -527,7 +528,7 @@ function* derretirHielo() {
 }
 
 // ---------- LA CUEVA DEL ECO: la catapulta de Iony ----------
-const CORNISA_X = 278, CORNISA_Y = 56, LIANA_X = 261;
+const CORNISA_X = 278, CORNISA_Y = 41, LIANA_X = 261;
 ESC.deco = {
   fondo: 'd_cueva_eco', piso: 166, inicio: 24, adentro: true, musica: 'caverna',
   salidas: { izq: { a: 'dcueva', x: 188, dir: -1 } },
@@ -599,7 +600,7 @@ ESC.dvolcan = {
   cosas: [
     { id: 'barro', n: 'Barro caliente', x: 106, y: 140, si: () => !F('cruzo'), a: function* () { yield* cruzarBarro(); } },
     { id: 'nido', n: 'Nido', x: 276, y: 134, si: () => F('cruzo') && !F('huevo'), a: function* () { yield* tomarHuevo(); } },
-    { id: 'tilo', act: 'tilo', n: 'Tilo', y: 126, a: '¡Seguí el mapa, Cata! Yo voy atrás tuyo.' },
+    { id: 'tilo', act: 'tilo', n: 'Tilo', y: 126, si: () => !!ACT.tilo, a: '¡Seguí el mapa, Cata! Yo voy atrás tuyo.' },
   ],
 };
 function dibujarForma(f, x, y) {   // las piedras: 0 redonda, 1 triangular, 2 cuadrada
@@ -656,7 +657,7 @@ ESC.dcrater = {
     if (F('fin4')) dibujarImg('o_nido_roto', 200, piso() + 1);
   },
   cosas: [
-    { id: 'roco', act: 'roco', n: 'Roco', y: 116, a: function* () {
+    { id: 'roco', act: 'roco', n: 'Roco', y: 116, w: 110, a: function* () {
         if (F('fin4')) { yield D('roco', 'contento', 'Shhh... el chiquito se durmió. ¡Gracias, marinera!'); return; }
         E.f.rocoGrr = (E.f.rocoGrr || 0) + 1;
         yield D('roco', 'enojado', '¡GRRR! ¡No me engañás! ¡Ese huevo es mío!');

@@ -438,7 +438,7 @@ SCENES.rally = {
       if (OBJ_JEFE[j.obj] && this.fase === 'carrera' && this.cartelT <= 0) { const t = OBJ_JEFE[j.obj][1]; const w = textWidth(t) + 10; panel(160 - w / 2, H - 22, w, 16, 'rgba(10,14,40,0.85)', '#ff8c3f'); drawTextCenter(t, 160, H - 18, '#ffffff'); }
     }
     if (this.fase === 'cuenta') { const c = 3 - Math.floor(this.tf); drawTextCenter(c > 0 ? String(c) : '¡YA!', 160, 70, '#ffd23f', 3, '#141a28'); }
-    if (this.cartelT > 0 && this.cartel) { const L = wrapLines(this.cartel, 42), w = Math.min(312, Math.max(...L.map(l => textWidth(l))) + 12), y = H - 28 - L.length * 11; panel(160 - w / 2, y, w, L.length * 11 + 6, 'rgba(10,14,40,0.88)', '#ffd23f'); L.forEach((l, i) => drawTextCenter(l, 160, y + 4 + i * 11, '#ffffff')); }
+    if (this.cartelT > 0 && this.cartel) { const L = wrapLines(this.cartel, 37), w = Math.min(312, Math.max(...L.map(l => textWidth(l))) + 12), y = H - 28 - L.length * 11; panel(160 - w / 2, y, w, L.length * 11 + 6, 'rgba(10,14,40,0.88)', '#ffd23f'); L.forEach((l, i) => drawTextCenter(l, 160, y + 4 + i * 11, '#ffffff')); }
     if (this.fase === 'fin' && this.tf > 1) {
       panel(50, 46, 220, 48, 'rgba(10,14,40,0.9)', '#ffd23f');
       drawTextCenter(this.jefe ? '¡Le ganaron al jefe!' : '¡Llegaron a la estrella!', 160, 54, '#ffd23f', 1, '#141a28');
@@ -456,7 +456,7 @@ SCENES.rally = {
     const b = IMG.c6_buggy_lado; if (b) { const fw = b.width / 5; ctx.drawImage(b, (this.lvl - 1) * fw, 0, fw, b.height, 135, 50, fw, b.height); }
     panel(14, 104, 292, 66, 'rgba(10,14,40,0.9)', '#ffd23f');
     drawTextCenter(this.def.titulo, 160, 112, '#ffd23f', 1, '#141a28');
-    drawTextCenter(this.jefe ? 'Chocalo 3 veces, después láser y cohete' : 'Dos vueltas hasta la estrella caída', 160, 126, '#ffffff');
+    drawTextCenter(this.jefe ? '¡Alcanzalo y chocalo 3 veces!' : 'Dos vueltas hasta la estrella caída', 160, 126, '#ffffff');
     drawTextCenter('L1: láser (cajas, barriles, robots)', 160, 138, '#9fe0ff');
     drawTextCenter('R1: cohete (rocas y rejas)', 160, 149, '#ffb080');
     if (Math.floor(T * 2) % 2) drawTextCenter('A: largar', 160, 160, '#ffd23f');

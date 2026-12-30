@@ -5,7 +5,10 @@
 // (Alfa va colgada del espejito y carga los cohetes). Con la constelación completa aparece el jefe de los Apagones con su
 // aspiradora de luz: hay que perseguirlo, chocarlo tres veces, romperle el escudo con el láser y la aspiradora con un cohete.
 Object.assign(NOMBRES, { alfa: 'Alfa Centauri', jefeap: 'Jefe de los Apagones' });
-Object.assign(VOZ, { alfa: 1600, jefeap: 120 });
+Object.assign(VOZ, { alfa: 1600, jefeap: 120, tormenta: 95 });
+NOMBRES.tormenta = 'Capitán Tormenta';
+ASSETS_CAP.push(...['enojado', 'contento', 'sorprendido'].map(c => ['cara_tormenta_' + c, 'assets/caras/tormenta_' + c + '.png']), ['c6_tormenta', 'assets/c6/tormenta.png'], ['u_barco', 'assets/c9/barco.png']);
+SPR.tormenta = { img: 'c6_tormenta', fw: 34, fh: 44, q: [0], habla: [1, 0], enojado: [2, 0], rendido: [3], vel: 3 };
 Object.assign(NOMBRE_ESC, { ecubierta: 'Barco', eplaya: 'Playa', ecamarote: 'Barco' });
 Object.assign(ITEMS, { brujula6: { n: 'Seis fragmentos de brújula', d: 'Ya tengo seis. Faltan cuatro.', icono: ['brujula'] } });
 SPR.alfa = { img: 'c6_alfa', fw: 24, fh: 22, q: [0], miedo: [1], triste: [2], brilla: [3, 0], vuela: [4], vel: 3 };
@@ -15,8 +18,8 @@ SPR.buggy = { img: 'c6_buggy_lado', fw: 50, fh: 45, q: [0], e1: [0], e2: [1], e3
 const etapas6 = () => E.f.etapas || 0;      // etapas de rally ganadas (0 a 5; la 5 es el jefe)
 const MEJORA6 = ['ruedas todo terreno', 'un portacohetes en el techo', 'un alerón con estrellas', 'luces de estrella'];
 // la constelación del barco, en el cielo de la playa
-const CONSTE = [[44, 30], [70, 18], [98, 26], [122, 16], [92, 44], [60, 44]];
-const UNION = [[0, 1], [1, 2], [2, 3], [2, 4], [4, 5], [5, 0]];
+const CONSTE = [[44, 42], [58, 56], [96, 56], [112, 42], [78, 42], [78, 10], [104, 36], [54, 36]];   // casco (las 4 estrellas grandes), mástil y velas
+const UNION = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 4], [5, 7], [7, 4]];
 function dibujarConstelacion() {
   const k = Math.min(4, etapas6()), lleno = etapas6() >= 4;
   const n = lleno ? CONSTE.length : k;
@@ -60,8 +63,9 @@ ESC.eplaya = {
   dibujarFrente() {
     if (F('luz6')) return;
     // todo oscuro: solo se ve un poquito alrededor de Cata
-    ctx.fillStyle = 'rgba(4,6,18,0.82)'; ctx.fillRect(0, 0, W, H);
-    ctx.globalAlpha = 0.35; ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(cata.x, piso() - 12, 16, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    for (const [r, a] of [[30, 0.45], [23, 0.35], [17, 0.3]]) {   // tres capas con un agujero redondo: Cata se ve clarita en el medio
+      ctx.fillStyle = `rgba(4,6,18,${a})`; ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(cata.x, piso() - 12, r, 0, Math.PI * 2, true); ctx.fill();
+    }
   },
   entrar: function* () {
     if (E.f.vuelta6) { const v = E.f.vuelta6; E.f.vuelta6 = null; guardarAv(); yield* despuesDeEtapa(v); return; }
@@ -166,9 +170,30 @@ function* finalCap6() {
   yield D('cata', 'riendo', '¡El sexto fragmento de la brújula! ¡Gracias, Alfa!');
   yield D('alfa', 'contento', 'Gracias a vos. Cuando miren el cielo de noche, acuérdense de mí. Voy a ser la que más brilla.');
   yield D('nico', 'riendo', '¡Esto se festeja con un picnic mirando las estrellas!');
+  yield* visionDePapa();
   yield CARTEL('Fin del Capítulo 6', 3);
   E.esc = 'ecamarote'; E.x = 150; guardarAv();
   go('avMapa');
+}
+
+// ---------- El giro: las estrellas muestran a Papá, preso del Capitán Tormenta ----------
+function* visionDePapa() {
+  stopSong(); yield ESPERA(0.8);
+  yield D('alfa', 'triste', 'Esperen... las estrellas se están moviendo solas. ¡Quieren mostrarnos algo!');
+  for (let i = 0; i < 5; i++) { tone(880 + i * 110, now() + i * 0.12, 0.4, 'sine', 0.05); }
+  efecto({ dur: 2.2, draw() { for (let i = 0; i < 40; i++) { const a = i * 2.4 + this.t * 1.5, r = 90 * Math.max(0.15, 1 - this.t / 2.2) + i * 0.6; ctx.fillStyle = i % 3 ? '#fff6c0' : '#ffffff'; ctx.fillRect(Math.round(160 + Math.cos(a) * r), Math.round(56 + Math.sin(a) * r * 0.5), 2, 2); } } });
+  yield ESPERA(1.8);
+  yield VIDEO('papa_preso');
+  E.f.vision6 = 1;
+  yield D('cata', 'sorprendido', '¡Es Papá! ¡Está encerrado en un barco que vuela!');
+  yield D('caro', 'triste', '¿Y ese quién es? Tiene la barba hecha de nube de tormenta...');
+  yield D('alfa', 'triste', 'Es el Capitán Tormenta, el pirata de las nubes. Se enteró de que juntás los fragmentos de la brújula.');
+  yield D('tormenta', 'enojado', '¡Marinerita! Si querés a tu papá, traeme la brújula entera. ¡Y todos los mares van a ser míos! ¡Jo, jo, jo!');
+  yield D('cata', 'triste', 'Papá...');
+  yield D('alfa', 'contento', 'Escuchame, Cata. La brújula completa es lo único que puede llevarte hasta él. Con diez fragmentos te va a mostrar el camino.');
+  yield D('cata', 'enojado', 'Entonces voy a juntar los que faltan. ¡Voy a rescatar a Papá, y ese pirata no se va a quedar con la brújula!');
+  yield D('chip', 'contento', '¡Vamos con vos, Capitana! Yo tengo un poquito de miedo... ¡pero voy igual!');
+  yield D('coco', 'riendo', '¡Cra! ¡Faltan cuatro! ¡A la Isla Musical!');
 }
 
 // ---------- CAMAROTE (vestidor) ----------

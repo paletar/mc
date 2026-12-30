@@ -670,16 +670,16 @@ const CAP2_PISTA = () => {
 // ---------- Libreta y mapa ----------
 const CAP2_LIBRETA = () => [
   [entregados() >= 3, `Encontrar a los 3 hermanitos de Pinwi (${rescatados()}/3)`],
-  E.pingus.length ? [false, 'Llevar los pingüinitos con Pinwi, a la playa'] : null,
-  F('caminoSabido') && !F('p3') ? [false, 'Camino del bosque: rosa, menta, rosa'] : null,
-  [F('viento'), 'Hacer andar los 3 molinos de frío'],
+  E.pingus.length ? [false, 'Llevar pingüinitos a Pinwi'] : null,
+  F('caminoSabido') && !F('p3') ? [false, 'Bosque: rosa, menta, rosa'] : null,
+  [F('viento'), 'Mover los molinos de frío'],
   F('glaciarVisto') ? [F('duelo'), `Ganarle a Glaciar el duelo de rimas (respuestas: ${E.rimas.length}/4)`] : null,
-  [F('fin2'), 'Hacer soplar el molino grande'],
+  [F('fin2'), 'Soplar el molino grande'],
 ];
 const CAP2_LUGARES = [
   { esc: 'hcamarote', n: 'Barco', x: 36, y: 100, xe: 92 }, { esc: 'hplaya', n: 'Playa', x: 72, y: 136, xe: 40 },
   { esc: 'hheladeria', n: 'Heladería', x: 132, y: 90, xe: 30 }, { esc: 'hlago', n: 'Lago', x: 212, y: 116, xe: 290 },
-  { esc: 'hbosque', n: 'Bosque', x: 84, y: 50, xe: 30 }, { esc: 'hmolinos', n: 'Molinos', x: 178, y: 42, xe: 30 },
+  { esc: 'hbosque', n: 'Bosque', x: 84, y: 50, xe: 30 }, { esc: 'hmolinos', n: 'Molinos', x: 166, y: 50, xe: 30 },
   { esc: 'hfuerte', n: 'Fuerte', x: 120, y: 122, xe: 30 }, { esc: 'hmolinog', n: 'Molino grande', x: 242, y: 38, xe: 30 },
 ];
 

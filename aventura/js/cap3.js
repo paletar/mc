@@ -155,7 +155,7 @@ ESC.apueblo = {
     objPueblo('canasta', 'Canasta', 137, 142, function* () {
       if (!pintado('panaderia')) { yield D('panadero', '', '¡Esa canasta es de la panadería! ¡Si mi panadería tuviera su color, te la regalaba!'); return; }
       yield D('panadero', '', '¡Para vos, marinera! La canasta y un pancito.'); dar('canasta'); yield PREMIO('canasta'); }),
-    objPueblo('soga', 'Soga del pozo', 218, 128, function* () {
+    objPueblo('soga', 'Soga del pozo', 234, 134, function* () {
       yield D('cata', 'contento', 'La soga está atada a un balde que quedó en el fondo del aljibe. ¡Tiro y no sube! Pesa muchísimo.'); }),
     { id: 'ventana', n: 'Ventana de Doña Rita', x: 14, y: 96, a: function* () {
         const falta = Object.keys(PUEBLO).filter(id => !pintado(id));

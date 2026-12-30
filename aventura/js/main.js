@@ -6,10 +6,10 @@
     'helado', 'heladeria', 'lago_licuado', 'cucuruchos', 'molinos3_sin', 'guerra', 'molino'];
   const caras = ['caro_contento', 'caro_riendo', 'caro_triste', 'cata_contento', 'cata_enojado', 'cata_riendo', 'cata_sorprendido', 'cata_triste',
     'chip_contento', 'chip_enojado', 'chip_riendo', 'chip_sorprendido', 'chip_triste', 'coco_riendo', 'doncacao_contento', 'doncacao_enojado',
-    'iony_contento', 'iony_riendo', 'iony_triste', 'mia_contento', 'mia_riendo', 'nico_contento', 'nico_riendo', 'nico_triste',
+    'iony_contento', 'iony_riendo', 'iony_triste', 'mia_contento', 'mia_riendo', 'mia_triste', 'nico_contento', 'nico_riendo', 'nico_triste',
     'papa_contento', 'papa_riendo', 'papa_triste',
     'pinwi_contento', 'pinwi_riendo', 'pinwi_triste', 'monocromo_enojado', 'monocromo_contento', 'monocromo_riendo', 'vecina_contento', 'panadero_contento', 'tilo_contento', 'roco_enojado', 'roco_contento', 'sabio_contento', 'glaciar_contento', 'glaciar_enojado', 'glaciar_riendo', 'glaciar_sorprendido'];
-  const accs = ['anteojos', 'collar', 'estrellita', 'gorrito', 'mono', 'bufanda', 'orejeras', 'pompon', 'escarcha', 'boina', 'arcoiris', 'pintura', 'corazones', 'estrellas', 'sombrero', 'antiparras', 'globitos', 'clavesol', 'notita'];
+  const accs = ['anteojos', 'collar', 'estrellita', 'gorrito', 'mono', 'bufanda', 'orejeras', 'pompon', 'escarcha', 'boina', 'arcoiris', 'pintura', 'corazones', 'estrellas', 'sombrero', 'antiparras', 'globitos', 'clavesol', 'notita', 'ninja', 'perlitas', 'capitana'];
   const spr = ['pinwi', 'glaciar', 'pinguinito', 'aspas_amarilla', 'aspas_violeta', 'tempano', 'papa', 'doncacao', 'chip', 'nico', 'caro', 'mia', 'iony', 'coco', 'sapo', 'hierbas', 'bloque', 'bombon', 'destello', 'estrellita'];
   const L = [['fuente', A + 'fuente.png'], ['fondo_titulo', A + 'fondo_titulo.png'], ['cata', A + 'spr/cata_chica.png'],
              ['iconos', A + 'ui/iconos.png'], ['notas', A + 'ui/notas.png'], ['mapa_helado', A + 'ui/mapa_helado.png'], ['mapa_oceano', A + 'ui/mapa_oceano.png'], ['barquito', A + 'ui/barquito.png'], ['candado', A + 'ui/candado.png'], ['acc_s_mitones', A + 'spr/acc_mitones.png']];
@@ -40,9 +40,10 @@
     .forEach(n => L.push(['c6_' + n, A + 'c6/' + n + '.png']));
   ['alfa_contento', 'alfa_triste', 'alfa_riendo', 'jefeap_contento', 'jefeap_enojado'].forEach(n => L.push(['cara_' + n, A + 'caras/' + n + '.png']));
   // capítulo 7: el templo musical (carpeta c7)
-  ['entrada', 'puerta', 'trampilla', 'trampa', 'cofre', 'puente', 'estatuas', 'piedra', 'guardian'].forEach(n => L.push(['fondo_t_' + n, A + 'c7/' + n + '.png']));
+  ['entrada', 'puerta', 'puerta_abierta', 'trampilla', 'trampa', 'cofre', 'puente', 'estatuas', 'piedra', 'guardian'].forEach(n => L.push(['fondo_t_' + n, A + 'c7/' + n + '.png']));
   ['estatua', 'estatua_canta', 'puerta_c', 'puerta_a', 'cofre', 'maceta', 'enredadera', 'piedra', 'canica', 'tabla', 'guardian'].forEach(n => L.push(['c7_' + n, A + 'c7/o_' + n + '.png']));
   L.push(['chip_vendado', A + 'spr/chip_vendado.png']);
   ['chip_dolor', 'chip_aliviado', 'chip_empuja', 'chip_asustado'].forEach(n => L.push(['cara_' + n, A + 'caras/' + n + '.png']));
+  L.push(...ASSETS_CAP);   // capítulos 8, 9 y 10: cada uno declara lo suyo
   loadAll(L).then(() => { goNow(location.hash === '#titulo' ? 'avTitulo' : location.hash === '#globos' ? 'globos' : location.hash === '#rally' ? 'rally' : 'presentacion'); requestAnimationFrame(frame); });
 })();

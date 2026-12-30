@@ -43,7 +43,8 @@ function drawText(s, x, y, color = '#fff', k = 1, outline = null, shadow = null)
   const put = (col, dx, dy) => {
     const atlas = fontIn(col);
     for (let i = 0; i < s.length; i++) {
-      const idx = FONT_CHARS.indexOf(s[i]);
+      if (s[i] === '·') { ctx.fillStyle = col; ctx.fillRect(Math.round(x + (i * 8 + 3) * k + dx), Math.round(y + 3 * k + dy), 2 * k, 2 * k); continue; }   // el puntito del medio no está en la fuente
+      const idx = FONT_CHARS.indexOf(s[i] === '→' ? '>' : s[i]);
       if (idx < 0) continue;
       ctx.drawImage(atlas, idx * 8, 0, 8, 8, Math.round(x + i * 8 * k + dx), Math.round(y + dy), 8 * k, 8 * k);
     }

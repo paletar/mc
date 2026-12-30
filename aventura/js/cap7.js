@@ -43,11 +43,12 @@ function notaApretada() { for (const k in N7) if (inp.p[N7[k].btn] || inp.p[N7[k
 
 // rombo de notas: luces = { k: 0..1 } ; colores = solo en el Simon
 function dibujarRombo(cx, cy, r, luces = {}, colores = false, rb = 9) {
+  const bola = (x, y, rx, ry) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill(); };
   for (const k in POS7) {
-    const [px, py] = POS7[k], x = cx + px * r, y = cy + py * r, on = luces[k] || 0;
-    ctx.fillStyle = '#28180f'; ctx.beginPath(); ctx.arc(x, y, rb + 2 + on * 2, 0, 7); ctx.fill();
-    ctx.fillStyle = colores ? COL7[k] : '#cdbb94'; ctx.globalAlpha = colores ? 0.55 + on * 0.45 : 1; ctx.beginPath(); ctx.arc(x, y, rb + on * 2, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
-    if (on) { ctx.fillStyle = `rgba(255,255,255,${on * 0.7})`; ctx.beginPath(); ctx.arc(x, y, rb + on * 2, 0, 7); ctx.fill(); }
+    const [px, py] = POS7[k], x = cx + px * r, y = cy + py * r, on = luces[k] || 0, an = Math.max(0, N7[k].n.length * 4 + 1 - rb);   // "sol" es más largo: la bolita se estira
+    ctx.fillStyle = '#28180f'; bola(x, y, rb + an + 2 + on * 2, rb + 2 + on * 2);
+    ctx.fillStyle = colores ? COL7[k] : '#cdbb94'; ctx.globalAlpha = colores ? 0.55 + on * 0.45 : 1; bola(x, y, rb + an + on * 2, rb + on * 2); ctx.globalAlpha = 1;
+    if (on) { ctx.fillStyle = `rgba(255,255,255,${on * 0.7})`; bola(x, y, rb + an + on * 2, rb + on * 2); }
     drawTextCenter(N7[k].n, x, y - 3, '#28180f');
   }
 }
@@ -89,10 +90,15 @@ dibujarCaracola = function () {
   // las notas que va tocando (con su nombre)
   const ult = car.notas.slice(-8);
   ult.forEach((k, i) => { const x = 160 + (i - (ult.length - 1) / 2) * 24; panel(x - 10, 102, 20, 14, 'rgba(40,24,15,0.9)', '#c9a24a'); drawTextCenter(N7[k].n, x, 105, '#ffe6a0'); });
-  drawTextCenter(car.notas.length ? 'Seguí tocando o esperá...' : 'X do · A re · B mi · Y sol · Start para salir', 160, 122, '#ffe6a0');
-  // las melodías que ya sabe (escritas, como en una libreta)
+  drawTextCenter(car.notas.length ? 'Seguí tocando o esperá...' : 'X do · A re · B mi · Y sol', 160, 122, '#ffe6a0', 1, '#28180f');
+  drawTextCenter('Start para salir', 160, 168, '#ffe6a0', 1, '#28180f');
+  // las melodías que ya sabe: un cartel a cada costado, el nombre arriba y sus notas abajo (así nunca se pisan)
   const L = mel7();
-  L.forEach((m, i) => { const x = 8 + (i % 2) * 158, y = 136 + Math.floor(i / 2) * 11; drawText(MEL7[m].n + ': ' + nombresNotas(MEL7[m].s), x, y, '#fff3c8'); });
+  [0, 1].forEach(lado => {
+    const M = L.filter((m, i) => i % 2 === lado); if (!M.length) return;
+    const x = lado ? 206 : 2; panel(x, 16, 112, M.length * 26 + 6, 'rgba(40,24,15,0.92)', '#c9a24a');
+    M.forEach((m, i) => { drawText(MEL7[m].n, x + 4, 21 + i * 26, '#ffd23f'); drawText(MEL7[m].s.split('').map(k => N7[k].n).join(' '), x + 4, 32 + i * 26, '#fff3c8'); });
+  });
 };
 // qué pasa al tocar una melodía: primero pregunta a la sala, si no, los efectos lindos
 function tocar7(r) {
@@ -167,7 +173,7 @@ function ECO(seq, o = {}) {
       return false;
     },
     draw() {
-      panel(60, 96, 200, 82, 'rgba(40,24,15,0.9)', '#c9a24a');
+      const an = Math.max(200, textWidth(this.nTxt) + 12); panel(160 - an / 2, 96, an, 82, 'rgba(40,24,15,0.9)', '#c9a24a');
       drawTextCenter(this.nTxt, 160, 100, '#ffe6a0');
       dibujarRombo(100, 142, 21, this.luz, false, 10);
       // casilleros: cuántas notas tiene (sin decir cuáles)
@@ -208,12 +214,12 @@ function SIMON(o = {}) {
       return false;
     },
     draw() {
-      panel(96, 36, 128, 118, 'rgba(40,24,15,0.92)', '#c9a24a');
-      drawTextCenter('Candado musical', 160, 40, '#ffe6a0'); drawTextCenter(`Ronda ${Math.min(7, this.ronda + 1)} de 7`, 160, 51, '#c9a24a');
+      panel(78, 26, 164, 136, 'rgba(40,24,15,0.92)', '#c9a24a');
+      drawTextCenter('Candado musical', 160, 30, '#ffe6a0'); drawTextCenter(`Ronda ${Math.min(7, this.ronda + 1)} de 7`, 160, 40, '#c9a24a');
       dibujarRombo(160, 96, 28, this.luz, true, 13);
       const t = this.fase === 'escucha' ? 'Mirá y escuchá...' : this.fase === 'mal' ? '¡Uy! Otra vez' : this.fase === 'bien' ? '¡Bien!' : `¡Tu turno! (${sec.length} notas)`;
-      drawTextCenter(t, 160, 132, this.fase === 'mal' ? '#ff9a8a' : '#ffffff');
-      drawTextCenter('Start: dejar', 160, 143, '#a08060');
+      drawTextCenter(t, 160, 141, this.fase === 'mal' ? '#ff9a8a' : '#ffffff');
+      drawTextCenter('Start: dejar', 160, 151, '#a08060');
     } };
 }
 
@@ -233,6 +239,7 @@ ESC.tcubierta = {
     yield ESPERA(0.5);
     yield D('caro', 'contento', 'Los seis fragmentos apuntan a esa isla llena de selva. ¡Y hay un templo en el medio!');
     yield D('mia', 'contento', 'Dicen que es un templo de música. Que adentro todo funciona con melodías.');
+    yield D('cata', 'enojado', 'Y ahí está el séptimo fragmento. ¡Con cada pedacito estamos más cerca de Papá!');
     yield D('nico', 'riendo', 'Un templo... ¿tendrá un tesoro? ¿Tendrá comida?');
     yield D('chip', 'contento', 'Yo voy con Cata. Si hay que levantar piedras, para eso estoy.');
     setF('intro7');
@@ -295,9 +302,9 @@ ESC.tpuerta = SALA7({
   actores: () => [conChip(46)],
   dibujarFondo() {
     // las notas escritas alrededor del marco de la puerta
+    if (F('puerta7')) ctx.drawImage(IMG.fondo_t_puerta_abierta, 0, 0);
     const L = ['do', 're', 'mi', 'sol'];
     L.forEach((n, i) => { const x = 246 + i * 19, y = 28 + Math.abs(i - 1.5) * 4; ctx.fillStyle = 'rgba(40,24,15,0.8)'; ctx.fillRect(x - 9, y - 2, 18, 11); drawTextCenter(n, x, y, '#ffe6a0'); });
-    if (F('puerta7')) { ctx.fillStyle = '#120a05'; ctx.fillRect(260, 48, 38, 88); }
   },
   tocar7(m, rev) {
     if (m !== 'abrir') return null;
@@ -572,7 +579,7 @@ ESC.tguardian = SALA7({
     const S = ESC.tguardian, g = S.g || (S.g = { x: 160, f: 0, t: 0 }); g.f = 1;
     yield D('chip', 'asustado', '¡La estatua del trono se despertó! ¡Es un guardián de piedra!');
     setF('guardianDesperto');
-    yield D('narrador', '', '¡El guardián las persigue! No lastima, pero empuja. ¿Qué melodía lo puede desarmar?');
+    yield D('narrador', '', '¡El guardián los persigue! No lastima, pero empuja. ¿Qué melodía lo puede desarmar?');
   },
   tocar7(m, rev) {
     if (m === 'curar' && rev && F('guardianDesperto') && !F('guardian7')) {

@@ -292,6 +292,7 @@ function* finalCap5() {
   yield D('inflon', 'contento', 'Bombo... perdoname. Te dejé solo cuando más me necesitabas. Fui un mal amigo.');
   yield BD('contento', 'Ya está, Inflón. Te perdono. ¿Amigos otra vez?');
   yield D('inflon', 'contento', '¡Amigos! Y esta copa es de ustedes. Se la ganaron.');
+  yield VIDEO('bombo_copa');
   dar('trofeo'); yield PREMIO('trofeo');
   yield D('cata', 'riendo', '¡Y adentro tiene el quinto fragmento de la brújula!');
   sacar('brujula4'); dar('brujula5'); yield PREMIO('brujula5');
@@ -331,7 +332,7 @@ const CAP5_LIBRETA = () => [
   ganadas() >= 2 ? [ganadas() >= 3, 'Ganarle a Mamá Iz'] : null,
   ganadas() >= 3 ? [ganadas() >= 4, 'Llegar entre las 2 primeras contra las tres'] : null,
   ganadas() >= 4 ? [F('fin5'), 'Ganarle la final a Inflón'] : null,
-  F('puerto5') ? [mejoras() >= Math.min(4, ganadas()), `Mejoras de Bombo en el taller (${mejoras()}/4)`] : null,
+  F('puerto5') ? [mejoras() >= Math.min(4, ganadas()), `Mejoras de Bombo (${mejoras()}/4)`] : null,
 ];
 
 CAPS[5] = { PISTA: CAP5_PISTA, TOCAR: CAP5_TOCAR, TRIPU_NO: null, LIBRETA: CAP5_LIBRETA, LUGARES: [], MAPA: 'c5_mapa', TOTAL: 18,
@@ -444,8 +445,8 @@ SCENES.garage = {
         drawText((sel ? '<' : ' ') + txt + (sel ? '>' : ''), 85, y, '#fff');
       }
     });
-    drawText('Arriba/abajo: elegir', 10, 30 + R.length * 16 + 4, '#c8a070');
-    drawText('Izq/der: cambiar', 10, 30 + R.length * 16 + 14, '#c8a070');
+    drawText('Arriba/abajo: elegir', 10, 30 + R.length * 16 + 12, '#c8a070');
+    drawText('Izq/der: cambiar', 10, 30 + R.length * 16 + 22, '#c8a070');
     // Bombo grande, con lo que eligió
     const im = bomboTenido('c5_bombo_lado', 38); if (im) {
       const fw = 38, f = etapaBombo() - 1, k = 2, bob = Math.sin(this.t * 2) * 2;

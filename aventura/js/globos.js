@@ -10,12 +10,12 @@ const GLOBO_HW = 34;              // medio ancho de la pista
 const GLOBO_SOLTAR = 75;          // cuánto frena Bombo solo con soltar el fuego (px/s²)
 const GLOBO_ZOOM = 0.72;          // se ve el mundo más chico: más pista por delante
 const GVW = Math.round(W / GLOBO_ZOOM), GVH = Math.round(H / GLOBO_ZOOM);
-const PROBADOR = true;            // muestra abajo qué botones se están apretando (para probar el joystick)
+const PROBADOR = false;           // muestra abajo qué botones se están apretando (para probar el joystick)
 
 // Las pistas: puntos por donde pasa la curva (se cierra sola) y qué cosas asoman por los bordes
 const PISTAS_GLOBO = {
   puerto: {
-    titulo: 'Carrera 1: El puerto suspendido', rivales: ['sandia'], rivalNombre: 'las Mellizas Sandía', ganaA: 'la Sandía', pres: 'pres_puerto', etapa: 1, clasifica: 1,
+    titulo: 'Carrera 1: El puerto suspendido', rivales: ['sandia'], rivalNombre: 'las Mellizas Sandía', ganaA: 'las Mellizas', pres: 'pres_puerto', etapa: 1, clasifica: 1,
     puntos: [[260, 700], [240, 420], [380, 250], [660, 230], [900, 320], [1150, 270], [1340, 430], [1310, 690], [1080, 830], [760, 780], [480, 860]],
     bordes: [1, 2], aros: [0.06, 0.15, 0.24, 0.4, 0.52, 0.66, 0.78, 0.9], vientos: [0.3, 0.71], vueltas: 2,
   },
@@ -544,12 +544,12 @@ SCENES.globos = {
     ctx.fillStyle = '#ffd23f'; ctx.fillRect((bx + py * bw - 2) | 0, 7, 4, 10);
     panel(4, 22, 40, 14, 'rgba(20,40,90,0.8)', '#ffd23f'); ctx.fillStyle = '#ffd23f'; ctx.fillRect(9, 26, 6, 6); drawText(String(this.juntados), 19, 25, '#ffffff');
     if (this.fase === 'cuenta') { const c = 3 - Math.floor(this.tf); drawTextCenter(c > 0 ? String(c) : '¡YA!', 160, 70, '#ffd23f', 3, '#281e3c'); }
-    if (this.cartel) { panel(40, H - 42, 240, 16, 'rgba(20,40,90,0.85)', '#ffd23f'); drawTextCenter(this.cartel.txt, 160, H - 38, '#ffffff'); }
+    if (this.cartel) { const cw = textWidth(this.cartel.txt) + 14; panel(160 - cw / 2, H - 42, cw, 16, 'rgba(20,40,90,0.85)', '#ffd23f'); drawTextCenter(this.cartel.txt, 160, H - 38, '#ffffff'); }
     if (this.fase === 'fin') {
-      panel(70, 50, 180, 50, 'rgba(20,40,90,0.9)', '#ffd23f');
+      panel(34, 50, 252, 50, 'rgba(20,40,90,0.9)', '#ffd23f');
       drawTextCenter(this.gano ? '¡Ganaron!' : '¡Casi!', 160, 58, this.gano ? '#ffd23f' : '#ffb0b0', 2, '#281e3c');
-      drawTextCenter(this.gano ? (this.def.clasifica > 1 ? '¡Llegaron ' + ['1ras', '2das'][this.lugar - 1] + ', a la final!' : '¡Le ganaron a ' + this.def.ganaA + '!') : 'Probá de nuevo, sin apuro', 160, 80, '#ffffff');
-      if (this.fpsProm) { panel(40, 102, 240, 14, 'rgba(20,40,90,0.9)', '#46d36a'); drawTextCenter('Cuadros: promedio ' + this.fpsProm + ', peor ' + this.fpsMin, 160, 105, '#ffffff'); }
+      drawTextCenter(this.gano ? (this.def.clasifica > 1 ? '¡Llegaron ' + ['1ras', '2das'][this.lugar - 1] + ', a la final!' : (this.def.ganaA.startsWith('las ') ? '¡Les ganaron a ' : '¡Le ganaron a ') + this.def.ganaA + '!') : 'Probá de nuevo, sin apuro', 160, 80, '#ffffff');
+      if (PROBADOR && this.fpsProm) { panel(40, 102, 240, 14, 'rgba(20,40,90,0.9)', '#46d36a'); drawTextCenter('Cuadros: promedio ' + this.fpsProm + ', peor ' + this.fpsMin, 160, 105, '#ffffff'); }
       if (this.tf > 2.5 && Math.floor(T * 2) % 2) drawTextCenter('A: seguir', 160, 122, '#ffd23f', 1, '#281e3c');
     }
     if (PROBADOR && this.fps) { const txt = this.fps + '/' + (this.fpsMin || '-'); panel(W - textWidth(txt) - 8, H - 15, textWidth(txt) + 6, 13, 'rgba(20,40,90,0.8)', (this.fpsMin || 60) < 30 ? '#ff6b6b' : '#46d36a'); drawText(txt, W - textWidth(txt) - 5, H - 12, '#ffffff'); }
@@ -558,7 +558,7 @@ SCENES.globos = {
       let x = 4; for (const [t, on] of b) { const w = t.length * 8 + 6; ctx.fillStyle = on ? '#46d36a' : 'rgba(20,40,90,0.55)'; ctx.fillRect(x, H - 13, w, 10); drawText(t, x + 3, H - 12, on ? '#ffffff' : '#9fb4d8'); x += w + 3; }
     }
     if (this.menu) {
-      const m = this.menu; panel(100, 60, 120, 14 + m.ops.length * 13, 'rgba(20,40,90,0.95)', '#ffd23f');
+      const m = this.menu; panel(74, 60, 172, 14 + m.ops.length * 13, 'rgba(20,40,90,0.95)', '#ffd23f');
       m.ops.forEach((o, i) => drawTextCenter((i === m.op ? '> ' : '  ') + o + (i === m.op ? ' <' : '  '), 160, 67 + i * 13, i === m.op ? '#ffd23f' : '#ffffff'));
     }
   },
@@ -597,6 +597,7 @@ SCENES.globosMenu = {
   draw() {
     ctx.drawImage(globoCielo(), 0, 0);
     drawTextCenter('Carreras de globos (prueba)', 160, 12, '#ffd23f', 1, '#281e3c');
+      try { const f = JSON.parse(localStorage.getItem('mc2_fps_globos') || 'null'); if (f) drawTextCenter('Cuadros: promedio ' + f.prom + ', peor ' + f.peor, 160, 168, '#ffffff', 1, '#281e3c'); } catch (e) {}   // lo medido en la última carrera
     const ops = ORDEN_GLOBO.map(k => PISTAS_GLOBO[k].titulo).concat(['Volver']);
     panel(8, 28, 304, 14 + ops.length * 16, 'rgba(20,40,90,0.88)', '#ffd23f');
     ops.forEach((o, i) => drawText((i === this.op ? '> ' : '  ') + o, 14, 36 + i * 16, i === this.op ? '#ffd23f' : '#ffffff'));

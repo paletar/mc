@@ -141,7 +141,7 @@ SCENES.laberinto = {
     // amigos en burbujas
     for (const a of this.amigos) {
       const X = a.x * TL + 8, Y = a.y * TL + OY + 8, libre = E.f.rescatados.includes(a.id), S = SPR[a.id];
-      if (S && IMG[S.img]) { const k = 14 / S.fh; ctx.drawImage(IMG[S.img], 0, 0, S.fw, S.fh, Math.round(X - S.fw * k / 2), Math.round(Y - 7), Math.round(S.fw * k), 14); }
+      if (S && IMG[S.img]) { const arr = a.id === 'chip' ? 13 : 0, al = S.fh - arr, k = 14 / al; ctx.drawImage(IMG[S.img], 0, arr, S.fw, al, Math.round(X - S.fw * k / 2), Math.round(Y - 7), Math.round(S.fw * k), 14); }
       if (!libre) {
         ctx.fillStyle = 'rgba(150,150,160,0.55)'; ctx.beginPath(); ctx.arc(X, Y, 8, 0, 7); ctx.fill();
         ctx.strokeStyle = '#e8e8f0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(X, Y, 8, 0, 7); ctx.stroke();
