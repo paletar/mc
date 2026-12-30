@@ -912,6 +912,7 @@ function* abrirCelda10() {
   const ll = { dur: 1.1, draw() { hoja10('n_llave', 0, 232 + this.t * 24, 146, 1); } }; efecto(ll); yield ESPERA(1);
   [0, 5, 9, 12].forEach((st, i) => tone(NOTE('C5') * Math.pow(2, st / 12), now() + i * 0.1, 0.25, 'triangle', 0.1)); S.abre = true; noise(now(), 0.4, 0.08, 600); yield ESPERA(0.7);
   ACT.papa.capa = 0; yield CAMINA('papa', 234, 70); yield CAMINA('cata', 220, 70); ACT.papa.dir = -1; cata.dir = 1;
+  yield VIDEO('abrazo_papa');
   fxAbrazo10(227, 136); yield ESPERA(1.6);
   yield D('cata', 'riendo', '¡Papá! ¡Papá, papá, papá!');
   yield D('papa', 'contento', 'Mi marinera valiente. Cruzaste todos los mares.');
